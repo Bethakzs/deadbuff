@@ -197,7 +197,7 @@ Why Cloudflare: free static hosting + registrar at cost + room for a backend lat
   scheduled workflows after 60 days without repo activity — the SPA then ignores snapshots older than 2 days and
   goes back to the proxy.
 - Routing: `/x/y` → `x/y.html` (Pages pretty URLs); `_redirects` (generated) rewrites `/players/*`, `/matches/*`,
-  `/me`, `/login`, `/account`, `/compare`
+  `/me`, `/login`, `/account`, `/compare`, `/heroes/:slug/counters`, `/heroes/:slug/matches`
   (+ the same under every language prefix `/uk`, `/de`, `/es`, `/ru`) to the SPA shell `app.html` — the rule target must be **`/app`, not `/app.html`** (Pages 308-redirects
   `*.html` to the extensionless URL, which turned the rewrite into a redirect and lost the player URL). Unknown
   paths → `index.html` (Pages SPA mode — keep NO top-level `404.html`, it would disable that). `vercel.json`
@@ -513,6 +513,8 @@ src/
       HeroBuilds.tsx       Most played / Highest win rate / Trending + build-tag filter + "Show more" pagination
       HeroItems.tsx        ItemTable for this hero
       HeroMatchups.tsx     counters (vs) / synergies (with)
+      HeroCounters.tsx     "Counters" tab: one line on what to do, items against the hero, who beats it, what its kit brings
+      HeroMatches.tsx      "My matches" tab: my own games on this hero (lib/me.ts), ten per page, newest first
       HeroLore.tsx         lore with drop cap + playstyle (paragraphs via loreParagraphs(), rendered as sanitized HTML)
   styles/
     tokens.css             design tokens (colours, fonts, radii, easing) — single source of truth
@@ -532,7 +534,7 @@ src/
 | `/heroes` | Hero win-rate table |
 | `/tier-list` | Tier list |
 | `/heroes/:slug` | Hero overview (`slug` = `hero.slug` = `heroSlug(englishName)`, e.g. `lady-geist`, `mo-and-krill`, `the-doorman`). Always English, so links don't change with the UI language |
-| `/heroes/:slug/:tab` | `builds` · `items` · `matchups` · `lore` (unknown tab → redirect to overview) |
+| `/heroes/:slug/:tab` | `builds` · `items` · `matchups` · `counters` · `matches` · `lore` (unknown tab → redirect to overview). `counters` and `matches` (`HERO_SPA_TABS`) are SPA-only: never prerendered, rewritten to `/app`, `noindex` — the counter guide stays indexed once at `/counters/:slug`, and "my matches" is personal |
 | `/items` | Item stats |
 | `/items/:slug` | Item page. `slug` = `itemSlug(englishName)` (`mystic-burst`) in every language — `useShopItemSlugs()` loads the English upgrade names outside EN. Unknown slug → `/items` |
 | `/matches` | Match lookup by ID + my recent matches |
@@ -576,7 +578,7 @@ top builds with every item by category, the hero's items with pick / win rate / 
 enemy, counters, lore, hero links) that React replaces on mount. Every static page carries the site nav (`navBlock()`)
 and a footer (`footBlock()`: wiki articles, counter guides, about); every hero tab also links its counter guide and the
 other heroes of its class; every item page its shop column (same slot and tier). **Every page needs its own title AND
-description** — the five hero tabs use `meta.hero.<tab>` + `meta.desc.hero` (overview) / `meta.desc.hero.<tab>`, in
+description** — the hero tabs use `meta.hero.<tab>` + `meta.desc.hero` (overview) / `meta.desc.hero.<tab>`, in
 both the prerender and `HeroPage` (19.11: one shared description made Google treat 1100 hero pages as duplicates).
 Data is fetched from the
 API at build time through the SPA's own fetchers with `DEFAULT_FILTERS`, so every answer is also saved as an API
@@ -1028,7 +1030,7 @@ Rules:
 - Головна: банер з ротацією героїв (showcase), цифри, мета-зріз, сітка героїв, трендові білди, патчі
 - `/heroes` — таблиця героїв (тір, позиція, WR, пікрейт, KDA…), фільтри за класом і позицією
 - `/tier-list` — тір-лист S/A/B/C/D
-- `/heroes/:slug` — профіль героя з вкладками: огляд, білди, предмети, матчапи, лор
+- `/heroes/:slug` — профіль героя з вкладками: огляд, білди, предмети, матчапи, як контрити, мої матчі, лор
 - `/items` — магазин предметів + таблиця статистики; `/items/:slug` — сторінка предмета (хто купує, на якій хвилині,
   з яким вінрейтом, з чого збирається / у що покращується)
 - `/matches` — пошук матчу за ID + «Мої останні матчі» (для профілю з позначкою «Це я»)
@@ -1537,6 +1539,27 @@ deadbuff.net (Twitch-панель, Reddit, Discord, опис репозитор�
     1081 / 1000 / 375 px без горизонтального скролу; номер матчу відкриває матч). Ідеї на потім: збірки про по
     героях детальніше (порядок покупки, таймінги), профіль про з його героями, «про проти про» в одному матчі,
     сповіщення, коли улюблений про в грі
+39. **30.11 — дві нові вкладки на сторінці героя: «Як контрити» і «Мої матчі».** Запит: «в табі героя зроби табу
+    як контрити його і там айтеми які збирати проти нього, які герої і шо робить — дуже коротко, 1 речення, щоб не
+    було як АІ» та «додати табу, де мої останні матчі з цього героя + пагінація». Зроблено:
+    (1) Вкладка **«Як контрити»** (`/heroes/:slug/counters`) — зверху один рядок «Що робити проти цього героя:
+    предмет — <предмет> (+3,2%), пік — <герой> (+1,9%)», зібраний із двох найсильніших чисел самої вкладки (жодних
+    «порад» без даних, обидві цифри підписані, щоб їх не плутали); далі дві рівні панелі — предмети, вінрейт яких
+    найбільше росте в іграх проти цього героя, і хто обігрує його понад власну силу; знизу «Чим небезпечний» з його
+    ж кіту (стани / лікування / ульта, яку можна перебити — теги з `lib/threats.ts`) і посилання на повний гайд
+    `/counters/:slug` та в драфт. Числа ті самі, що на `/counters/:slug` (`lib/draft.ts`), фільтри рангу й періоду
+    працюють.
+    (2) Вкладка **«Мої матчі»** (`/heroes/:slug/matches`) — мої ігри саме на цьому герої: смужка перемог / поразок,
+    вінрейт, KDA, K/D/A і душі за всі ігри, далі список по **10 на сторінку** з нумерованою пагінацією (новий
+    `<Pager>` в `UI.tsx`; `MatchList` отримав `perPage` — на сторінці гравця лишилось «Показати ще»). «Я» — акаунт
+    Steam із логіна, інакше профіль із позначкою «Це я» (`lib/me.ts`); без нього вкладка пропонує знайти свій
+    профіль. Один запит історії на акаунт — той самий, що й на сторінці гравця, фільтрується на місці. Фільтри
+    рангу / періоду на цій вкладці сховані (вони на неї не впливають).
+    **SEO:** обидві вкладки живуть тільки в застосунку — не пререндеряться, переписуються на `/app` (`_redirects`)
+    і віддають `noindex` (новий третій параметр `useDocumentMeta`): інакше «Як контрити» дублювала б `/counters/:slug`
+    (а саме дублі вже били по індексації, п. 31), а особисті матчі взагалі не для пошуку. Пошук по сайту тепер
+    веде «haze counters» на нову вкладку, а «matchups» — на стару. Перевірено локально: збірка, UA / EN / DE / RU,
+    375 px без горизонтального скролу, пагінація на акаунті з 670 іграми на Імлі
 29. **18.11 — статистика без власника + візити детально.** Запит: «щоб моя статистика не показувалась (з мого
     акаунта)» і «трекати, хто на які сторінки заходить — з однією сесією чи з різними, щоб бачити, що перегляди не
     накручують»; старий розділ «Відвідування» лишити, детальніше — нижче. Зроблено: `/api/nav` не рахує акаунти з

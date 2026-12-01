@@ -22,11 +22,16 @@ export const uk: Record<MsgKey, Msg> = {
   'meta.hero.builds': '{name} ({en}) — найкращі білди за вінрейтом · Deadlock | Deadbuff',
   'meta.hero.items': '{name} ({en}) — предмети та їх вінрейт · Deadlock | Deadbuff',
   'meta.hero.matchups': '{name} ({en}) — контрпіки та протистояння · Deadlock | Deadbuff',
+  'meta.hero.counters': '{name} ({en}) — як контрити: предмети й контрпіки · Deadlock | Deadbuff',
+  'meta.hero.matches': '{name} ({en}) — мої матчі · Deadlock | Deadbuff',
   'meta.hero.lore': '{name} ({en}) — лор та історія героя · Deadlock | Deadbuff',
   'meta.desc.hero': '{name} ({en}) у Deadlock — білди спільноти за реальним вінрейтом, порядок прокачки, ключові предмети й контрпіки · вінрейт зараз {wr}',
   'meta.desc.hero.builds': '{name} ({en}) у Deadlock: найкращі білди — топ-білди спільноти з усіма предметами за категоріями, за реальним вінрейтом · вінрейт героя зараз {wr}',
   'meta.desc.hero.items': '{name} ({en}) у Deadlock: що купувати — вінрейт, пікрейт і середня хвилина покупки кожного предмета, спершу ключові · вінрейт зараз {wr}',
   'meta.desc.hero.matchups': '{name} ({en}) у Deadlock: протистояння — вінрейт проти кожного героя, сильні й слабкі матчапи, контрпіки, найкращі й найгірші союзники',
+  'meta.desc.hero.counters':
+    '{name} ({en}) у Deadlock: як контрити — предмети, які найбільше додають у іграх проти нього, герої, що його обігрують понад власну силу, і чим небезпечні його здібності',
+  'meta.desc.hero.matches': '{name} ({en}) у Deadlock: мої матчі — результат, K/D/A, душі й тривалість кожної твоєї гри на цьому герої, найновіші спершу',
   'meta.desc.hero.lore': '{name} ({en}) у Deadlock: лор — повна історія героя і стиль гри, а ще здібності, білди й вінрейт зараз {wr}',
 
   'nav.heroes': 'Герої',
@@ -84,6 +89,10 @@ export const uk: Record<MsgKey, Msg> = {
   'state.errorText': 'Deadlock API, схоже, перевантажений — спробуй ще раз за хвилинку',
   'state.retry': 'Повторити',
   'state.noData': 'немає даних',
+  'pager.label': 'Сторінки',
+  'pager.prev': 'Попередня сторінка',
+  'pager.next': 'Наступна сторінка',
+  'pager.page': 'Сторінка {n}',
 
   'slot.weapon': 'Зброя',
   'slot.vitality': 'Живучість',
@@ -254,6 +263,8 @@ export const uk: Record<MsgKey, Msg> = {
   'hero.tab.builds': 'Білди',
   'hero.tab.items': 'Предмети',
   'hero.tab.matchups': 'Протистояння',
+  'hero.tab.counters': 'Як контрити',
+  'hero.tab.matches': 'Мої матчі',
   'hero.tab.lore': 'Лор',
   'hero.crumbs': 'Герої',
   'hero.complexity': 'Складність',
@@ -319,6 +330,25 @@ export const uk: Record<MsgKey, Msg> = {
   'hm.best': 'Найкращі союзники',
   'hm.worst': 'Найгірші союзники',
   'hm.empty': 'Замало ігор у цьому ранзі',
+
+  /* вкладка героя: як контрити */
+  'hc.eyebrow': 'Проти цього героя',
+  'hc.title': 'Як контрити: {name}',
+  'hc.tip': 'Що робити проти цього героя: предмет — {item} ({itemDelta}), пік — {hero} ({heroDelta})',
+  'hc.tipItem': 'Що робити проти цього героя: предмет — {item} ({itemDelta})',
+  'hc.tipHero': 'Що робити проти цього героя: пік — {hero} ({heroDelta})',
+  'hc.heroes': 'Кого пікати проти цього героя',
+  'hc.kit': 'Чим небезпечний цей герой',
+
+  /* вкладка героя: мої матчі на ньому */
+  'hmy.eyebrow': 'Мої ігри',
+  'hmy.title': 'Мої матчі: {name}',
+  'hmy.sub': 'Твої ігри на цьому герої у звичайному режимі, найновіші спершу',
+  'hmy.list': 'Історія матчів: {name}',
+  'hmy.onHero': 'Моя форма на цьому герої',
+  'hmy.all': 'Усі мої матчі →',
+  'hmy.none': 'На цьому герої у твоєму акаунті ще немає збережених ігор',
+  'hmy.noMe': 'Прив’яжи Steam або познач свій профіль як «Це я», щоб бачити тут свої ігри на цьому герої',
 
   'lore.dossier': 'Досьє',
   'lore.title': 'Знайомтесь: {name}',

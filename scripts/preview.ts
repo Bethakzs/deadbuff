@@ -22,7 +22,7 @@ const TYPES: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-/** `_redirects` lines "from to 200" — only 200 rewrites with a trailing /* or exact paths. */
+/** `_redirects` lines "from to 200" — exact paths, a trailing /* splat, or `:placeholder` segments. */
 const rewrites = existsSync(join(DIST, '_redirects'))
   ? readFileSync(join(DIST, '_redirects'), 'utf8')
       .split('\n')
@@ -40,7 +40,12 @@ function resolve(urlPath: string): string {
   if (isFile(`${direct}.html`)) return `${direct}.html`;
   if (isFile(join(direct, 'index.html'))) return join(direct, 'index.html');
   for (const [from, to] of rewrites) {
-    const hit = from.endsWith('/*') ? urlPath.startsWith(from.slice(0, -1)) : urlPath === from;
+    const hit = from.endsWith('/*')
+      ? urlPath.startsWith(from.slice(0, -1))
+      : from.includes('/:')
+        ? // "/heroes/:slug/counters" — one URL segment per placeholder, as on Pages
+          new RegExp(`^${from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\/:[A-Za-z0-9_]+/g, '/[^/]+')}$`).test(urlPath)
+        : urlPath === from;
     // targets are extensionless like on Pages ("/app" → app.html)
     if (hit) return isFile(join(DIST, `${to}.html`)) ? join(DIST, `${to}.html`) : join(DIST, to);
   }

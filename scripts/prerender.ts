@@ -64,8 +64,12 @@ const API = 'https://api.deadlock-api.com/v1';
 const DIST = join(process.cwd(), 'dist');
 const SITE_URL = (process.env.SITE_URL ?? '').replace(/\/+$/, '');
 const DICTS: Record<Lang, Record<MsgKey, unknown>> = { en, uk, de, es, ru };
+/** The hero tabs that get a static page. The SPA has two more (HERO_SPA_TABS in pages/hero/HeroPage.tsx):
+ *  "counters" (its guide is the /counters/:slug page — one of the two, not both, in the index) and
+ *  "matches" (the visitor's own games). Both are rewritten to the SPA shell below and marked noindex. */
 const HERO_TABS = ['overview', 'builds', 'items', 'matchups', 'lore'] as const;
 type HeroTab = (typeof HERO_TABS)[number];
+const HERO_SPA_TABS = ['counters', 'matches'] as const;
 /** sitemap-<name>.xml per page kind (route path without the language prefix); everything else → sitemap-pages.xml */
 const SITEMAP_GROUPS: [string, RegExp][] = [
   ['heroes', /^\/heroes\/[^/]+/],
@@ -1230,6 +1234,9 @@ async function main() {
     '_redirects',
     [
       ...LANGS.flatMap((l) => ['/players/*', '/matches/*', '/me', '/login', '/account', '/compare', '/admin'].map((p) => `${l.prefix}${p}  /app  200`)),
+      // hero tabs that are never prerendered — a placeholder segment, so only these two tabs are rewritten
+      // and /heroes/haze/builds keeps its static page
+      ...LANGS.flatMap((l) => HERO_SPA_TABS.map((tab) => `${l.prefix}/heroes/:slug/${tab}  /app  200`)),
       '',
     ].join('\n'),
   );

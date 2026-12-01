@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { HeroAvatar, HeroChip } from '../components/HeroChip';
-import { Empty, ErrorState, Page, Panel, Skeleton } from '../components/UI';
+import { Empty, ErrorState, Page, Pager, Panel, Skeleton } from '../components/UI';
 import { WinRate } from '../components/WinRate';
 import { useHeroes } from '../hooks/useAssets';
 import { useMateStats, useMatchHistory, usePlayerHeroStats, usePlayerRank } from '../hooks/usePlayer';
@@ -75,16 +75,33 @@ function RecentForm({ matches }: { matches: PlayerMatch[] }) {
   );
 }
 
-/** Match history; every row opens the match page. */
-export function MatchList({ matches, title, analysis }: { matches: PlayerMatch[]; title?: string; /** rows open the match on its Analysis tab */ analysis?: boolean }) {
+/** Match history; every row opens the match page. `perPage` = numbered pages instead of "show more". */
+export function MatchList({
+  matches,
+  title,
+  analysis,
+  perPage,
+}: {
+  matches: PlayerMatch[];
+  title?: string;
+  /** rows open the match on its Analysis tab */
+  analysis?: boolean;
+  /** rows per page — switches the list from "show more" to a pager (hero tab "My matches") */
+  perPage?: number;
+}) {
   const { t, ago } = useT();
   const heroes = useHeroes();
   const [visible, setVisible] = useState(STEP);
+  const [page, setPage] = useState(1);
+  const pages = perPage ? Math.max(1, Math.ceil(matches.length / perPage)) : 1;
+  // a filter can shrink the list under the open page
+  const current = Math.min(page, pages);
+  const shown = perPage ? matches.slice((current - 1) * perPage, current * perPage) : matches.slice(0, visible);
   return (
     <section>
       <h2 className="display player-section-title">{title ?? t('player.matches')}</h2>
       <ol className="match-list">
-        {matches.slice(0, visible).map((m, i) => {
+        {shown.map((m, i) => {
           const hero = heroes.byId.get(m.hero_id);
           return (
             <motion.li key={m.match_id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min((i % STEP) * 0.02, 0.3) }}>
@@ -113,12 +130,16 @@ export function MatchList({ matches, title, analysis }: { matches: PlayerMatch[]
           );
         })}
       </ol>
-      {visible < matches.length && (
-        <div className="load-more">
-          <button className="btn btn--ghost" onClick={() => setVisible((v) => v + STEP)}>
-            {t('player.showMore')}
-          </button>
-        </div>
+      {perPage ? (
+        <Pager page={current} pages={pages} onPage={setPage} />
+      ) : (
+        visible < matches.length && (
+          <div className="load-more">
+            <button className="btn btn--ghost" onClick={() => setVisible((v) => v + STEP)}>
+              {t('player.showMore')}
+            </button>
+          </div>
+        )
       )}
     </section>
   );

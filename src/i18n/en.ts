@@ -30,12 +30,17 @@ export const en = {
   'meta.hero.builds': 'Best {name} Builds by Win Rate — Deadlock | Deadbuff',
   'meta.hero.items': '{name} Items & Item Win Rates — Deadlock | Deadbuff',
   'meta.hero.matchups': '{name} Counters & Matchups — Deadlock | Deadbuff',
+  'meta.hero.counters': 'How to Beat {name} — Items & Counter Picks | Deadbuff',
+  'meta.hero.matches': 'My {name} Matches — Deadlock | Deadbuff',
   'meta.hero.lore': '{name} Lore — Deadlock | Deadbuff',
   'meta.desc.hero': '{name} build for Deadlock — community builds ranked by real win rate, skill order, core items and counters · current win rate {wr}',
   // one description per hero tab (shared ones made Google treat the five tabs as duplicates)
   'meta.desc.hero.builds': 'Best {name} builds in Deadlock — top community builds with every item by category, ranked by real win rate · {name} win rate now {wr}',
   'meta.desc.hero.items': 'What to buy on {name} in Deadlock — win rate, pick rate and average buy minute of every item on {name}, core items first · current win rate {wr}',
   'meta.desc.hero.matchups': '{name} matchups in Deadlock — win rate against every enemy hero, who {name} beats, who counters {name} and the best and worst teammates',
+  'meta.desc.hero.counters':
+    'What to buy and who to pick against {name} in Deadlock — the items that gain the most in games against {name}, the heroes that beat it and what its kit threatens',
+  'meta.desc.hero.matches': 'Your own recent {name} games in Deadlock — result, K/D/A, souls and length of every match, newest first',
   'meta.desc.hero.lore': '{name} lore in Deadlock — the full backstory and playstyle of {name}, plus abilities, builds and current win rate {wr}',
 
   /* nav / layout */
@@ -99,6 +104,10 @@ export const en = {
   'state.errorText': 'The Deadlock API might be under heavy load — try again in a moment',
   'state.retry': 'Retry',
   'state.noData': 'no data',
+  'pager.label': 'Pages',
+  'pager.prev': 'Previous page',
+  'pager.next': 'Next page',
+  'pager.page': 'Page {n}',
 
   /* slots & items */
   'slot.weapon': 'Weapon',
@@ -283,6 +292,8 @@ export const en = {
   'hero.tab.builds': 'Builds',
   'hero.tab.items': 'Items',
   'hero.tab.matchups': 'Matchups',
+  'hero.tab.counters': 'Counters',
+  'hero.tab.matches': 'My matches',
   'hero.tab.lore': 'Lore',
   'hero.crumbs': 'Heroes',
   'hero.complexity': 'Complexity',
@@ -348,6 +359,25 @@ export const en = {
   'hm.best': 'Best teammates',
   'hm.worst': 'Worst teammates',
   'hm.empty': 'Not enough games in this bracket',
+
+  /* hero tab: counters — what to do when the enemy picks this hero */
+  'hc.eyebrow': 'Against {name}',
+  'hc.title': 'How to beat {name}',
+  'hc.tip': 'What to do against {name}: buy {item} ({itemDelta}) and pick {hero} ({heroDelta})',
+  'hc.tipItem': 'What to do against {name}: buy {item} ({itemDelta})',
+  'hc.tipHero': 'What to do against {name}: pick {hero} ({heroDelta})',
+  'hc.heroes': 'Pick against {name}',
+  'hc.kit': 'What {name} brings',
+
+  /* hero tab: my own matches on this hero */
+  'hmy.eyebrow': 'My games',
+  'hmy.title': 'My {name} matches',
+  'hmy.sub': 'Your own normal-mode games on {name}, newest first',
+  'hmy.list': '{name} match history',
+  'hmy.onHero': 'My form on {name}',
+  'hmy.all': 'All my matches →',
+  'hmy.none': 'No {name} games stored for your account yet',
+  'hmy.noMe': 'Link Steam, or mark your profile with “It’s me”, to see your own {name} games here',
 
   'lore.dossier': 'Dossier',
   'lore.title': 'Meet {name}',

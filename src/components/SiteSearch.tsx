@@ -51,7 +51,10 @@ const PAGES: { to: string; key: MsgKey; extra: string[] }[] = [
 const HERO_TABS: { tab: string; key: MsgKey; extra: string[] }[] = [
   { tab: 'builds', key: 'hero.tab.builds', extra: ['build', 'builds'] },
   { tab: 'items', key: 'hero.tab.items', extra: ['item', 'items'] },
-  { tab: 'matchups', key: 'hero.tab.matchups', extra: ['counter', 'counters', 'matchup', 'matchups'] },
+  // "counters" before "matchups": a typed "haze counters" wants the counter tab, not the win-rate table
+  { tab: 'counters', key: 'hero.tab.counters', extra: ['counter', 'counters', 'against', 'контр', 'контри', 'konter', 'contra'] },
+  { tab: 'matchups', key: 'hero.tab.matchups', extra: ['matchup', 'matchups', 'vs', 'synergy', 'synergies'] },
+  { tab: 'matches', key: 'hero.tab.matches', extra: ['my matches', 'my games', 'мої матчі', 'мои матчи', 'mis partidas', 'meine spiele'] },
   { tab: 'lore', key: 'hero.tab.lore', extra: ['lore', 'story'] },
 ];
 

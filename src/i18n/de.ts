@@ -23,11 +23,16 @@ export const de: Record<MsgKey, Msg> = {
   'meta.hero.builds': 'Beste {name} Builds nach Winrate — Deadlock | Deadbuff',
   'meta.hero.items': '{name} Items & Item-Winrates — Deadlock | Deadbuff',
   'meta.hero.matchups': '{name} Counter & Matchups — Deadlock | Deadbuff',
+  'meta.hero.counters': '{name} kontern — Items & Counter-Picks | Deadbuff',
+  'meta.hero.matches': 'Meine {name}-Spiele — Deadlock | Deadbuff',
   'meta.hero.lore': '{name} Lore & Hintergrundgeschichte — Deadlock | Deadbuff',
   'meta.desc.hero': '{name} Build für Deadlock — Community-Builds nach echter Winrate, Skill-Reihenfolge, Kern-Items und Counter · aktuelle Winrate {wr}',
   'meta.desc.hero.builds': 'Beste {name} Builds für Deadlock — Top-Community-Builds mit allen Items nach Kategorie, sortiert nach echter Winrate · {name} Winrate aktuell {wr}',
   'meta.desc.hero.items': 'Was du auf {name} kaufen solltest — Winrate, Pickrate und durchschnittliche Kaufminute jedes Items auf {name} in Deadlock, Kern-Items zuerst · aktuelle Winrate {wr}',
   'meta.desc.hero.matchups': '{name} Matchups in Deadlock — Winrate gegen jeden gegnerischen Helden, wen {name} schlägt, wer {name} kontert und die besten und schlechtesten Teammates',
+  'meta.desc.hero.counters':
+    'Was du gegen {name} in Deadlock kaufst und wen du pickst — die Items, die in Spielen gegen {name} am meisten zulegen, die Helden, die {name} schlagen, und was sein Kit mitbringt',
+  'meta.desc.hero.matches': 'Deine letzten {name}-Spiele in Deadlock — Ergebnis, K/D/A, Seelen und Dauer jedes Matches, neueste zuerst',
   'meta.desc.hero.lore': '{name} Lore in Deadlock — die ganze Hintergrundgeschichte und der Spielstil von {name}, dazu Fähigkeiten, Builds und aktuelle Winrate {wr}',
 
   'nav.heroes': 'Helden',
@@ -85,6 +90,10 @@ export const de: Record<MsgKey, Msg> = {
   'state.errorText': 'Die Deadlock API ist womöglich überlastet — versuch es gleich noch einmal',
   'state.retry': 'Wiederholen',
   'state.noData': 'keine Daten',
+  'pager.label': 'Seiten',
+  'pager.prev': 'Vorherige Seite',
+  'pager.next': 'Nächste Seite',
+  'pager.page': 'Seite {n}',
 
   'slot.weapon': 'Waffe',
   'slot.vitality': 'Vitalität',
@@ -255,6 +264,8 @@ export const de: Record<MsgKey, Msg> = {
   'hero.tab.builds': 'Builds',
   'hero.tab.items': 'Items',
   'hero.tab.matchups': 'Matchups',
+  'hero.tab.counters': 'Konter',
+  'hero.tab.matches': 'Meine Spiele',
   'hero.tab.lore': 'Lore',
   'hero.crumbs': 'Helden',
   'hero.complexity': 'Komplexität',
@@ -320,6 +331,25 @@ export const de: Record<MsgKey, Msg> = {
   'hm.best': 'Beste Mitspieler',
   'hm.worst': 'Schlechteste Mitspieler',
   'hm.empty': 'Zu wenige Spiele in diesem Rangbereich',
+
+  /* Heldentab: kontern */
+  'hc.eyebrow': 'Gegen {name}',
+  'hc.title': 'So kontert man {name}',
+  'hc.tip': 'Was gegen {name} hilft: {item} kaufen ({itemDelta}) und {hero} picken ({heroDelta})',
+  'hc.tipItem': 'Was gegen {name} hilft: {item} kaufen ({itemDelta})',
+  'hc.tipHero': 'Was gegen {name} hilft: {hero} picken ({heroDelta})',
+  'hc.heroes': 'Wen du gegen {name} pickst',
+  'hc.kit': 'Was {name} mitbringt',
+
+  /* Heldentab: meine eigenen Spiele */
+  'hmy.eyebrow': 'Meine Spiele',
+  'hmy.title': 'Meine {name}-Spiele',
+  'hmy.sub': 'Deine eigenen Normal-Spiele mit {name}, neueste zuerst',
+  'hmy.list': '{name} — Spielverlauf',
+  'hmy.onHero': 'Meine Form mit {name}',
+  'hmy.all': 'Alle meine Spiele →',
+  'hmy.none': 'Für dein Konto sind noch keine {name}-Spiele gespeichert',
+  'hmy.noMe': 'Verknüpfe Steam oder markiere dein Profil mit „Das bin ich“, um hier deine {name}-Spiele zu sehen',
 
   'lore.dossier': 'Akte',
   'lore.title': 'Das ist {name}',

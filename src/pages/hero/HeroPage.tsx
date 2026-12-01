@@ -17,13 +17,21 @@ import { useDocumentMeta } from '../../lib/seo';
 import { heroAbilities, heroBg, heroCard, heroRgb, roleOf } from '../../lib/heroes';
 import type { Hero } from '../../lib/types';
 import { HeroBuilds } from './HeroBuilds';
+import { HeroCounters } from './HeroCounters';
 import { HeroItems } from './HeroItems';
 import { HeroLore } from './HeroLore';
+import { HeroMatches } from './HeroMatches';
 import { HeroMatchups } from './HeroMatchups';
 import { HeroOverview } from './HeroOverview';
 
-export const HERO_TABS = ['overview', 'builds', 'items', 'matchups', 'lore'] as const;
+export const HERO_TABS = ['overview', 'builds', 'items', 'matchups', 'counters', 'matches', 'lore'] as const;
 export type HeroTab = (typeof HERO_TABS)[number];
+/**
+ * Tabs that are not prerendered (scripts/prerender.ts keeps the other five) and must stay out of the
+ * index: "matches" is the visitor's own games, "counters" would duplicate /counters/:slug.
+ * `_redirects` rewrites both to the SPA shell, and useDocumentMeta() marks them noindex.
+ */
+export const HERO_SPA_TABS = ['counters', 'matches'] as const satisfies readonly HeroTab[];
 
 function HeroHeader({ hero }: { hero: Hero }) {
   const { t, lang } = useT();
@@ -198,6 +206,7 @@ export function HeroPage() {
     hero
       ? t((tabKey === 'overview' ? 'meta.desc.hero' : `meta.desc.hero.${tabKey}`) as MsgKey, { name: hero.name, en: hero.name_en, wr: wr ? fmtPct(wr) : '—' })
       : undefined,
+    { noindex: (HERO_SPA_TABS as readonly string[]).includes(tabKey) },
   );
 
   if (heroes.error)
@@ -237,7 +246,7 @@ export function HeroPage() {
                 </NavLink>
               ))}
             </nav>
-            {tab !== 'lore' && <FilterBar />}
+            {tab !== 'lore' && tab !== 'matches' && <FilterBar />}
           </div>
         </div>
 
@@ -254,6 +263,8 @@ export function HeroPage() {
               {tab === 'builds' && <HeroBuilds hero={hero} abilities={abilities} />}
               {tab === 'items' && <HeroItems hero={hero} />}
               {tab === 'matchups' && <HeroMatchups hero={hero} />}
+              {tab === 'counters' && <HeroCounters hero={hero} />}
+              {tab === 'matches' && <HeroMatches hero={hero} />}
               {tab === 'lore' && <HeroLore hero={hero} />}
             </motion.div>
           </AnimatePresence>

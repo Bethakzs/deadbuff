@@ -151,6 +151,39 @@ export function Segmented<T extends string | number>({
   );
 }
 
+/* --------------------------------- pager --------------------------------- */
+/** Numbered pages for a long list (my matches on a hero). At most five numbers, the current one centred. */
+export function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
+  const { t } = useT();
+  if (pages < 2) return null;
+  const first = Math.max(1, Math.min(page - 2, pages - 4));
+  const last = Math.min(pages, Math.max(page + 2, 5));
+  const nums = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+  return (
+    <nav className="pager" aria-label={t('pager.label')}>
+      <button className="pager__step" onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label={t('pager.prev')}>
+        ←
+      </button>
+      {first > 1 && <span className="pager__gap" aria-hidden>…</span>}
+      {nums.map((p) => (
+        <button
+          key={p}
+          className={`pager__num num ${p === page ? 'is-active' : ''}`}
+          onClick={() => onPage(p)}
+          aria-current={p === page ? 'page' : undefined}
+          aria-label={t('pager.page', { n: p })}
+        >
+          {p}
+        </button>
+      ))}
+      {last < pages && <span className="pager__gap" aria-hidden>…</span>}
+      <button className="pager__step" onClick={() => onPage(page + 1)} disabled={page >= pages} aria-label={t('pager.next')}>
+        →
+      </button>
+    </nav>
+  );
+}
+
 /* ------------------------------ page wrapper ---------------------------- */
 export function Page({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (

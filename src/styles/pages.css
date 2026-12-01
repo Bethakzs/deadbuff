@@ -1061,6 +1061,72 @@
   cursor: wait;
 }
 
+/* pager (numbered pages — hero tab "My matches") */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 18px;
+}
+.pager__num,
+.pager__step {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.35);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    color var(--dur),
+    border-color var(--dur);
+}
+.pager__num:hover:not(.is-active),
+.pager__step:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+.pager__num.is-active {
+  color: var(--text);
+  border-color: rgb(217 169 91 / 0.45);
+  background: linear-gradient(180deg, var(--panel-3), #2b251c);
+}
+.pager__step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.pager__gap {
+  color: var(--faint);
+  padding-inline: 2px;
+}
+
+/* hero tab "Counters": the one-line verdict above the two panels, and the kit summary below them */
+.hc-tip {
+  margin: 0 0 18px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-2);
+  border-left: 2px solid rgb(217 169 91 / 0.5);
+  padding-left: 12px;
+}
+.hc-kit {
+  margin-top: 16px;
+}
+.hc-kit ul {
+  display: grid;
+  gap: 8px;
+}
+.hc-kit li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 14px;
+}
+
 /* positions panel (hero overview sidebar) */
 .positions-panel__scale {
   margin-top: 12px;
