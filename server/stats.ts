@@ -20,6 +20,7 @@
  * table itself: accounts made through Steam never get a password, so pass_hash IS NULL = Steam sign-up.
  * Tables are created on first use like the rest of the schema (server/db.ts).
  * ------------------------------------------------------------------ */
+import { isBotUa } from '../src/lib/bots';
 import { q } from './db';
 import { clientIp, nowSec } from './http';
 
@@ -40,8 +41,7 @@ export const markActive = (db: D1Database, userId: number) =>
 
 /* ------------------------------ page views ----------------------------- */
 
-const BOT = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|embedly|discord|telegram|whatsapp|curl|wget|python|axios|node-fetch|go-http/i;
-export const isBot = (req: Request) => BOT.test(req.headers.get('user-agent') ?? '') || !req.headers.get('user-agent');
+export const isBot = (req: Request) => isBotUa(req.headers.get('user-agent'));
 
 const LANG_PREFIX = /^\/(uk|de|es|ru)(?=\/|$)/;
 /** The owner's page — only admins can use it, so it is never counted. */
