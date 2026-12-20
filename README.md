@@ -220,8 +220,9 @@ functions/                       file-based routes (each file = an endpoint)
   api/me/index.ts                GET  → { user | null } · DELETE → delete account + favourites
   api/me/steam.ts                DELETE → unlink Steam (only when the user has a password)
   api/favorites.ts               GET list · POST {kind,id} | {items:[…]} · DELETE {kind,id} → { items }
-  api/nav.ts                     POST {p: path, r?: referrer, q?: landing ?query} → 204 — one page view (SPA beacon, production only;
-                                 bots / other origins / odd paths / /admin / ADMIN_USERS accounts dropped; sets no cookie)
+  api/nav.ts                     POST {v:[{p: path, r?: referrer, q?: landing ?query, a?: seconds ago}, …]} → 204 — the page views of
+                                 one visit (SPA beacon, production only, ≤ 20 per request; a lone {p:…} from an older cached script
+                                 still works; bots / other origins / odd paths / /admin / ADMIN_USERS accounts dropped; sets no cookie)
   api/admin/stats.ts             GET ?days=7|30|90|0 → AdminStats, only for ADMIN_USERS (401 guest, 403 others);
                                  account rows carry `accountId`, the page shows Steam nickname + avatar + profile link
   api/[[rest]].ts                any other /api/* → JSON 404
@@ -235,7 +236,7 @@ server/                          shared code (outside functions/ so it doesn't b
   steam-openid.ts  redirect URL + check_authentication verification
   auth.ts       currentUser(), isAdmin() (ADMIN_USERS: usernames and/or Steam ids), adminUserIds(), userPayload()
                 (public user + `admin: true`), validation rules, username from a Steam persona name
-  stats.ts      owner stats: logEvent() (auth_events), markActive() (user_days), recordView() (page_views +
+  stats.ts      owner stats: logEvent() (auth_events), markActive() (user_days), recordViews() (page_views +
                 day_visitors + visits / visit_pages), normalizePath(), visitSource(), visitGeo(), parseUa(), visitorId() (daily salted
                 hash), adminStats() (the /admin report, owner's own rows left out)
 ```
@@ -250,6 +251,12 @@ server/                          shared code (outside functions/ so it doesn't b
   for the rest of the session. Cache API works on the custom domain (not on `*.pages.dev`).
   **A cache hit is still a Function invocation** (the Function runs before any CDN cache, `cf-cache-status: DYNAMIC`)
   — hence the snapshots below.
+  **Own pages only** (02.12): a browser sends `sec-fetch-site: same-origin` for a `fetch()` from our pages
+  (Googlebot's renderer too), scrapers that find the open endpoint send nothing — and every such call would spend
+  an invocation of the daily quota and our API key. Anything else gets a bare `403` without `x-proxy-upstream`, so
+  a browser too old for the header (Safari < 16.4) falls back to the direct API, like when the quota is used up.
+  Checking it by hand needs the header: `curl -H 'sec-fetch-site: same-origin' https://deadbuff.net/api/dl/patches -i`.
+  A future server-side client of our own (a Discord bot, §11) would need a key instead, not this header.
 - **API snapshots** (`src/lib/snapshot.ts`, written by `scripts/prerender.ts`, read by `lib/api.ts`). On 23.11 the
   account hit 90% of the Free plan's 100k Function calls a day: a hero page made 17 proxy calls + 1 `/api/nav`, and
   crawlers rendering ~2190 pages with JS add up fast. Now the prerender calls the API through the SPA's own fetchers
@@ -277,8 +284,8 @@ server/                          shared code (outside functions/ so it doesn't b
   - Numbers with the default filters are therefore up to ~6 h old (rebuild every 6 h), like the prerendered pages.
 - **Owner stats** (`server/stats.ts`, `/admin`): sign-up method comes from `users` itself (Steam sign-ups never get a
   password → `pass_hash IS NULL`), so it covers every account; sign-ins / sign-ups / Steam links are logged in
-  `auth_events` from 17.11.2026; `/api/me` marks the user active for the day (`user_days`); the SPA sends one
-  `POST /api/nav` per route change (production builds) → `page_views` (day × path, player / match ids folded to
+  `auth_events` from 17.11.2026; `/api/me` marks the user active for the day (`user_days`); the SPA collects a view
+  per route change and sends them in ONE `POST /api/nav` per visit (production builds) → `page_views` (day × path, player / match ids folded to
   `:id`) + `day_visitors` (SHA-256 of day + IP + UA + SESSION_SECRET, truncated — no cookie, unlinkable across
   days). **Visits** (`visits` + `visit_pages`, from 18.11): the same daily hash with < 30 min between pages = one
   visit; a visit keeps device / browser / OS (rough UA parse, "Steam" = the in-game overlay), the rough place from
@@ -301,8 +308,16 @@ server/                          shared code (outside functions/ so it doesn't b
   counted**: `/api/nav` reads the session cookie and drops ADMIN_USERS accounts, `/admin` itself is never recorded,
   and a browser where an admin was logged in sets `localStorage deadbuff.nostats=1` (Layout → `skipThisBrowser()`)
   and stops sending beacons; `adminStats()` also filters admin user ids out of `user_days`, `auth_events` and
-  `visits` (retroactive). Cost: +1 Function call, 1 D1 read and ~4–6 rows written per page view
-  (Free: 100k calls and 100k rows written per day). `/api/` stays disallowed in robots.txt, so Googlebot renders are not counted. Deleting an account removes its
+  `visits` (retroactive). **Batched** (02.12, `lib/admin.ts` → `recordViews()`): views wait in memory and go out in
+  one beacon when the tab is hidden or closed (`visibilitychange` → hidden + `pagehide`; iOS fires only the latter),
+  when 10 have piled up, or 4 minutes after the first at the latest — each with `a` = seconds ago, so the stored
+  times are the real ones. A page opened in a background tab is sent at once (it never goes "hidden"); a single
+  `{"p":…}` is still accepted, because browsers keep the old script in cache for a while. The server caps a request
+  at 20 views, groups the counters per path, touches the visit once and keeps at most 60 pages per visit. Cost: one
+  beacon per spell of attention (every alt-tab flushes), so 1 Function call, 1 D1 read and ~3 + one row per view
+  for a handful of pages at once — before it was one call and
+  ~4–6 rows for every single page (Free: 100k calls and 100k rows written per day, and ~100k calls a day is exactly
+  what blew the quota on 01.12, see Частина II §6 п. 40). `/api/` stays disallowed in robots.txt, so Googlebot renders are not counted. Deleting an account removes its
   `user_days` and clears `user_id` in `auth_events`. Endpoint name is `/api/nav` on purpose: "hit"/"track"/"collect"
   paths are on ad-block lists.
 - **Sessions** are stateless (no sessions table). Logout clears cookies; to log everyone out rotate `SESSION_SECRET`.
@@ -386,7 +401,9 @@ src/
     seo.ts                 useDocumentMeta(title, description) — runtime twin of the prerendered tags
     steam.ts               SteamID64 ⇄ account_id, parseAccountInput() (links, SteamID3, ids) — also used by server/
     admin.ts               AdminStats / VisitStats types (copy of server/stats.ts), useAdminStats(), sendPageView() →
-                           /api/nav (+ referrer and landing ?query once per page load), skipThisBrowser() (owner's browser), dayRange()
+                           queues the view, flushViews() sends the queue to /api/nav in one beacon per visit (tab hidden /
+                           closed, 10 views, or 4 min; + referrer and landing ?query once per page load),
+                           skipThisBrowser() (owner's browser), dayRange()
     pros.ts                pro tracker: computePros() (top PROS_PER_REGION of each region's leaderboard → accounts,
                            same-name entries resolved to the best-ranked account), PROS_FILE (dist/data/pros.json),
                            feed windows (hero page 14 d / 40 games, /pros 3 d — lobbies 14 d — / 100), proGames()
@@ -1104,7 +1121,8 @@ Rules:
 
 ## 2. Поточний стан
 
-> Оновлено 23.11.2026 (90% ліміту функцій Cloudflare → знімки API в статичних файлах, розділ 6, п. 32).
+> Оновлено 20.12.2026 (ліміт функцій Cloudflare вичерпано вдруге: фікс 02.12 так і не потрапив на живий сайт —
+> лежав незакомічений, розділ 6, п. 41).
 
 | Що | Стан |
 |---|---|
@@ -1122,7 +1140,7 @@ Rules:
 | Аналітика | Cloudflare Web Analytics: **Workers & Pages → deadbuff → Metrics** (зняти фільтр «Site is in deadbuff.pages.dev», інакше видно лише pages.dev). За 13–16.11: 41 відвідування, 208 переглядів, топ — `/builds`, `/`, `/heroes` |
 | Деплой 16.11 | ✅ Запушено 16.11: новий драфт-помічник, сторінки `/counters`, блок драфту на головній, свайп вітрини й «Зрізу мети» на телефоні, партнер у футері, текст про ingest tool, сторінка `/about` зі стрімом власника. Збірка проходить (2160 сторінок), перевірено в браузері (EN/UA/DE, 375px) |
 | Вікі `/wiki` | ✅ 17.11: «Карта» + 5 статей (душі й рівні, магазин, бій і рух, ранги, словник), закріплена смуга розділів. Перевірено локально (UA/DE, 375px, 1440px), збірка — 2190 сторінок. Запушено 17.11 разом із SEO вікі (h1, якорі, JSON-LD, футер). **Власнику:** перечитати тексти механік (розділ 9, п. 0a3) і попросити індексацію в GSC (розділ 5) |
-| Ліміт функцій Cloudflare | ⚠️ 23.11: лист про 90% денного ліміту (100 тис. викликів). Зроблено знімки API в `dist/data/` — сторінки зі стандартними фільтрами більше не викликають проксі (розділ 6, п. 32). Запушено 23.11 (`c0d32b5`), на живому сайті перевірено: сторінка героя й головна — 0 викликів проксі, лише `/api/nav`; 705 знімків + 508 профілів Steam. Cloudflare за ту добу: 4,26 тис. унікальних IP, 152 тис. запитів (з них ~90 тис. — функції). 23.11 ввечері прийшов другий лист (94%) — він про ту саму добу, що скінчилась о 02:00 Київ 23.11, тобто ще без знімків (пуш був о 01:20). Перевірено 23.11 о 23:05 Київ (21 година нової доби вже пройшла): функції живі — проксі віддає 200 з `x-proxy-upstream`, маячок `/api/nav` — 204, тобто ліміт не вичерпано. На живому сайті: головна, сторінка героя, білди, контрпіки, предмети — по 1 виклику функції (`/api/nav`), лідерборд — 3 (проксі, як і має бути); `robots.txt` закриває `/api/nav` від ботів, тож рендери Googlebot тепер не витрачають виклики. **Власнику:** глянути Metrics (розділ 9, п. 5) — по графіку вже буде видно нову добу |
+| Ліміт функцій Cloudflare | ⚠️ 23.11: лист про 90% денного ліміту (100 тис. викликів). Зроблено знімки API в `dist/data/` — сторінки зі стандартними фільтрами більше не викликають проксі (розділ 6, п. 32). Запушено 23.11 (`c0d32b5`), на живому сайті перевірено: сторінка героя й головна — 0 викликів проксі, лише `/api/nav`; 705 знімків + 508 профілів Steam. Cloudflare за ту добу: 4,26 тис. унікальних IP, 152 тис. запитів (з них ~90 тис. — функції). 23.11 ввечері прийшов другий лист (94%) — він про ту саму добу, що скінчилась о 02:00 Київ 23.11, тобто ще без знімків (пуш був о 01:20). Перевірено 23.11 о 23:05 Київ (21 година нової доби вже пройшла): функції живі — проксі віддає 200 з `x-proxy-upstream`, маячок `/api/nav` — 204, тобто ліміт не вичерпано. На живому сайті: головна, сторінка героя, білди, контрпіки, предмети — по 1 виклику функції (`/api/nav`), лідерборд — 3 (проксі, як і має бути); `robots.txt` закриває `/api/nav` від ботів, тож рендери Googlebot тепер не витрачають виклики. ⚠️ **01.12: ліміт уже вичерпано** («exceeded its daily requests limit», скидання 02.12 о 00:00 UTC), плюс лист про 90% тієї ж доби. Перевірено 01.12 о 23:55 Київ: функції **живі** (проксі — 200 з `x-proxy-upstream`, `/api/me` — 200), знімки свіжі (збірка 02:02 UTC того ж дня, 749 ключів), сторінка героя й головна — **0 викликів** проксі, лідерборд — 3, `/pros` — 2. Тобто економити на даних уже нічого: майже всі виклики — це **маячок `/api/nav`, по одному на кожен перехід** (вкладки героя теж переходи). 02.12 зроблено: маячок збирає перегляди й надсилає **один запит на візит** (розділ 6, п. 40) — у кілька разів менше викликів і записів у D1 (один запит накриває всі переходи, зроблені поки вкладка активна); плюс проксі тепер відповідає лише на запити зі своїх сторінок. **Власнику:** (1) глянути Workers & Pages → deadbuff → Metrics і порівняти кількість викликів із переглядами в `/admin` — якщо викликів у кілька разів більше, це боти/скрейпери, і тоді (2) додати в Cloudflare безкоштовні правила: Security → WAF → Rate limiting rule на `/api/*` (напр. 60 запитів/хв з одного IP) — вони спрацьовують **до** функції й не рахуються в ліміт; (3) вирішити, чи брати Workers Paid $5/міс (10 млн запитів/міс) — за правилом із розділу 3 «Вартість» саме цей випадок. ⚠️ **20.12: ліміт вичерпано вдруге** (лист «exceeded», скидання 21.12 о 00:00 UTC). О 10:51 UTC функції вже не працювали: `/api/dl/*` віддає `index.html` (Pages перемикається на статику), `POST /api/nav` — 405. Причина: **зміни 02.12 (маячок одним запитом на візит + проксі лише для своїх сторінок) так і не закомічено й не запушено** — `origin/main` = `b03ce60` від 01.12, тож на живому сайті досі виклик функції на кожен перехід. Знімки свіжі (збірка 04:58 UTC), ребілди йдуть 3–4 рази на добу — тут усе гаразд. Фікс 02.12 перевірено ще раз (typecheck застосунку й функцій, vite build) — чекає дозволу на пуш (розділ 6, п. 41) |
 | Ребілд кожні 6 годин | ⚠️ 23.11: фактично не працює. GitHub Actions за добу запустив лише один ребілд (07:36 UTC, крон `06:17`), а `00:17`, `12:17` і `18:17` пропустив — знімки на живому сайті о 21:06 UTC були 13,5 год давнини замість ≤6. Безкоштовні крони GitHub не гарантовані: запізнюються (цей — на 78 хв) і пропускаються під навантаженням. Варіанти: частіші крони (кожні 2–3 год → 240–360 збірок на місяць із 500 на Free) або Cloudflare Cron Trigger у Worker, що сам б'є по deploy hook (точний час, виклики крона не з денного ліміту). **Власнику:** вирішити, чи робити |
 | Twitch-набір | ✅ 17.11: `twitch-kit/` — 10 панелей, банер профілю, офлайн-банер, плашка для OBS у стилі сайту + інструкція (`twitch-kit/README.md`). Генерується з `twitch-kit/src/kit.html` через headless Chrome, у збірку сайту не входить. Власник поставив лише панель Deadbuff і попросив решту «у своєму стилі, не Deadlock» → 17.11: `twitch-kit/panels-bethak/` — 8 панелей у стилі його банера (нічна кімната, фіолетовий неон, крейда з короною, шматки банера), з `twitch-kit/src/bethak.html`. Ще не закомічено — **власнику:** вирішити, чи тримати в репозиторії |
 | Драфт і адмінка 24.11 | ✅ Запушено 24.11 (`92352cc`): драфт «спершу предмети» + «Лінія» + тімейти, «Драфт» у шапці, ніки Steam в адмінці (розділ 6, п. 34). Збірка — 2190 сторінок. На живому сайті перевірено: «Драфт» п'ятою вкладкою в шапці, Віндікта проти Пейдж/Сон/Швейцар/Севен/Абрамс/Гейз — предмети з причинами, «Струс · 35%» і попередження про повітря. Ніки Steam у нових реєстраціях — перевірити на першій новій реєстрації |
@@ -1187,12 +1205,17 @@ Rules:
 - Cloudflare Pages / DNS / SSL / redirects — **$0** (ліміт Free: 500 білдів на місяць; щоденний ребілд ≈ 30)
 - Домен — щорічне продовження в Namecheap (єдина регулярна витрата)
 - Бекенд (Pages Functions + D1) — **$0** на Free: 100 тис. викликів функцій на день (на весь акаунт), D1 5 ГБ / 5 млн
-  читань на день. Функції викликаються **лише** для `/api/*` (сторінки, картинки, JS, знімки API в `/data/` —
-  безкоштовна статика без лімітів). З 23.11 сторінка зі стандартними фільтрами = **1 виклик** (`/api/nav`, лише люди);
-  проксі — тільки для інших фільтрів, гравців, матчів, лідерборду (розділ 6, п. 32). До того сторінка героя робила 18
+  читань і **100 тис. записів рядків** на день. Функції викликаються **лише** для `/api/*` (сторінки, картинки, JS,
+  знімки API в `/data/` — безкоштовна статика без лімітів). З 23.11 сторінка зі стандартними фільтрами = **1 виклик**
+  (`/api/nav`, лише люди); проксі — тільки для інших фільтрів, гравців, матчів, лідерборду (розділ 6, п. 32). До того
+  сторінка героя робила 18. **З 02.12 — 1 виклик на візит** замість виклика на кожен перехід (маячок збирає
+  перегляди й надсилає їх разом, розділ 6, п. 40), тож ліміту вистачає на кілька десятків тисяч візитів на добу
+  замість ~100 тис. окремих переглядів
 - Якщо ліміт вичерпано — сайт **не ламається**: SPA сам переходить на прямі запити до Deadlock API (лише повільніше),
-  а вхід / обране до півночі UTC не працюють. Тоді варто взяти **Workers Paid за $5/міс** (10 млн запитів, 30 с CPU)
-  і поставити `PBKDF2_ITERATIONS=100000`
+  а вхід / обране до півночі UTC не працюють (01.12 ліміт уже вичерпали вперше). Тоді варто взяти **Workers Paid за
+  $5/міс** (10 млн запитів, 30 с CPU; D1 — 25 млрд читань і 50 млн записів на місяць) і поставити
+  `PBKDF2_ITERATIONS=100000`. Безкоштовний крок перед цим — правило **Rate limiting** на `/api/*` у Security → WAF:
+  воно працює до функції й у ліміт не рахується
 
 ---
 
@@ -1560,6 +1583,50 @@ deadbuff.net (Twitch-панель, Reddit, Discord, опис репозитор�
     (а саме дублі вже били по індексації, п. 31), а особисті матчі взагалі не для пошуку. Пошук по сайту тепер
     веде «haze counters» на нову вкладку, а «matchups» — на стару. Перевірено локально: збірка, UA / EN / DE / RU,
     375 px без горизонтального скролу, пагінація на акаунті з 670 іграми на Імлі
+40. **01–02.12 — денний ліміт функцій Cloudflare вичерпано (вже не 90%, а 100%).** Прийшли два листи: «exceeded
+    its daily requests limit for Workers and/or Pages Functions» (скидання 02.12 о 00:00 UTC) і 90% за ту саму добу.
+    Перевірка живого сайту 01.12 о 23:55 Київ: функції **працювали** (проксі віддавав 200 з `x-proxy-upstream`,
+    `/api/me` — 200; Cloudflare на Free глушить не завжди), знімки свіжі (збірка того ж дня о 02:02 UTC, 749 ключів),
+    і по викликах сторінки чисті: головна й сторінка героя — **0** запитів до `/api/*` крім маячка, лідерборд — 3
+    (`/leaderboard/Europe` + 2 довідки рангів для однакових ніків), `/pros` — 2 (живі матчі + стрічка). Тобто знімки
+    (п. 32) тримаються, а майже весь ліміт з'їдає **`POST /api/nav` — один виклик на кожен перехід**; вкладки героя,
+    драфт і вікі — теж переходи, тож один відвідувач легко робить 10–20 викликів, а 100 тис. на добу = всього
+    ~5–10 тис. візитів (сайт зараз рекламується на стрімі, трафік виріс). Той самий маячок писав **4–6 рядків у D1
+    на кожен перегляд**, а Free дає 100 тис. записів на добу — тобто частина статистики вже могла не записуватись.
+    **Зроблено:** (1) маячок **збирає перегляди в пам'яті й надсилає їх одним запитом на візит** — коли вкладку
+    згорнули або закрили (`visibilitychange` → hidden + `pagehide`), коли накопичилось 10, або через 4 хвилини після
+    першого; кожен перегляд несе `a` = «скільки секунд тому», тож у статистиці час справжній, порядок сторінок і
+    джерело візиту не змінились. Сторінка, відкрита у фоновій вкладці, надсилається відразу. Старий формат
+    (`{"p":…}`) сервер і далі приймає — у браузерів якийсь час лежить закешований старий скрипт. Сервер обмежує
+    запит 20 переглядами, групує лічильники по шляху, зачіпає візит один раз і тримає максимум 60 сторінок на візит:
+    тепер це **1 виклик і ~3 + по рядку на перегляд** замість виклика й 4–6 рядків на кожен перегляд — у кілька
+    разів менше і того, і того (один запит накриває всі переходи, зроблені поки вкладка активна; згорнули —
+    надіслали, повернулись — збираємо далі). (2) **Проксі `/api/dl` відповідає лише своїм сторінкам** (`sec-fetch-site: same-origin`,
+    який браузер — і рендер Googlebot — надсилає завжди, а скрейпери ні): відкритий кеш-проксі на безкоштовному
+    плані легко перетворюється на чужий безкоштовний API. Решта отримує `403` без `x-proxy-upstream`, тож
+    старий браузер (Safari < 16.4) просто піде до API напряму, як при вичерпаному ліміті. Перевірка руками тепер
+    потребує заголовка: `curl -H 'sec-fetch-site: same-origin' …`. Перевірено локально (`wrangler pages dev` + D1):
+    4 переходи в застосунку = **один** `POST /api/nav` і один візит із 4 сторінками й правильними часами; старий
+    формат домалював п'яту сторінку в той самий візит; проксі без заголовка — 403, з ним — 200.
+    **Чого це не лікує:** виклики витрачають і запити ботів / скрейперів до `/api/*` (навіть ті, що отримують 403
+    або 404 — функція все одно запускається). Якщо в Metrics викликів у кілька разів більше, ніж переглядів у
+    `/admin`, це вони; тоді безкоштовне правило **Rate limiting** на `/api/*` (Security → WAF, напр. 60 запитів/хв
+    з IP) ріже їх **до** функції й у ліміт не рахується. Якщо ж це справжні люди — за правилом розділу 3
+    «Вартість» настав саме той випадок, коли беремо **Workers Paid $5/міс** (10 млн запитів на місяць).
+    **Власнику:** кроки — у розділі 2, рядок «Ліміт функцій Cloudflare»
+41. **20.12 — ліміт функцій вичерпано вдруге, бо фікс п. 40 не був задеплоєний.** Власник переслав лист «exceeded its
+    daily requests limit» (скидання 21.12 о 00:00 UTC = 02:00 Київ). Перевірка: зміни п. 40 (`functions/api/nav.ts`,
+    `functions/api/dl/[[path]].ts`, `server/stats.ts`, `src/lib/admin.ts` і цей README) з 02.12 лежали в робочій копії
+    **незакомічені** — останній коміт `b03ce60` (01.12), `origin/main` той самий. Тобто живий сайт усі ці 18 днів слав
+    маячок на кожен перехід, а проксі відповідав будь-кому. 20.12 о 10:51 UTC (неділя, ще до обіду за Києвом) функції вже
+    не працювали — 100 тис. викликів менш ніж за 11 годин, ~2,5 на секунду. Для живих людей це багато навіть зі старим
+    маячком, тож можливо, частину з'їдають боти (рендери сторінок гравців і матчів, на які ведуть посилання з про-трекера
+    й лідерборду, або скрейпери проксі). Перевірити неможливо: доступу до статистики Cloudflare й D1 у сесії немає
+    (`wrangler` не залогінений). Сайт при цьому працює: SPA сам іде в Deadlock API напряму, знімки — статика; до півночі
+    UTC не працюють вхід, обране й статистика `/admin`. Фікс п. 40 перевірено ще раз (typecheck, vite build).
+    **Власнику:** (1) дозволити коміт і пуш фіксу п. 40; (2) Security → Analytics (фільтр шляху `/api/`) — хто смикає:
+    user-agent, IP, ASN; (3) якщо там боти / скрейпери — безкоштовне правило WAF (розділ 9, п. 6), воно відсікає запити
+    **до** функції; (4) якщо після пушу ліміт усе одно добивається живими людьми — Workers Paid $5/міс
 29. **18.11 — статистика без власника + візити детально.** Запит: «щоб моя статистика не показувалась (з мого
     акаунта)» і «трекати, хто на які сторінки заходить — з однією сесією чи з різними, щоб бачити, що перегляди не
     накручують»; старий розділ «Відвідування» лишити, детальніше — нижче. Зроблено: `/api/nav` не рахує акаунти з
@@ -1694,6 +1761,16 @@ nurse-harrow 10/3/5/0, baba 4/6/8/5.
    шляху `/api/`: хто саме смикає (user-agent, IP / ASN). Якщо це сторонній клієнт або SEO-/AI-боти — правило WAF
    (Security → WAF → Custom rules, безкоштовно, спрацьовує ДО функції і не рахується), Googlebot / Bingbot не чіпати.
    Якщо і це не допоможе — Workers Paid $5/міс (10 млн викликів) + `PBKDF2_ITERATIONS=100000`
+6. **Ліміт функцій вдруге (20.12, розділ 6, п. 41).** ⏳ Дозволити коміт і пуш фіксу 02.12 (досі не на живому сайті).
+   Безкоштовний захист до функції (запити, відсічені WAF, у ліміт не рахуються): Security → WAF → Custom rules → Create
+   rule → «Edit expression», дія **Block**:
+   `(starts_with(http.request.uri.path, "/api/") and not starts_with(http.request.uri.path, "/api/auth/steam/") and not cf.client.bot and not any(http.request.headers["sec-fetch-site"][*] eq "same-origin") and not starts_with(http.referer, "https://deadbuff.net/"))`
+   — пропускає лише запити з власних сторінок сайту (браузер сам ставить `sec-fetch-site: same-origin`), Googlebot / Bingbot
+   (`cf.client.bot`) і повернення зі Steam; решта (скрейпери, чужі скрипти) блокується ще до функції. Те саме, що робить
+   перевірка в проксі з п. 40, але дешевше. Якщо редактор не прийме вираз — надіслати скрін помилки в сесію. Ще одне
+   питання: чи закрити в `robots.txt` сторінки гравців і матчів (`/players/`, `/matches/` + мовні префікси) — вони не
+   в sitemap, їх нескінченно багато (посилання з про-трекера, лідерборду, матчів), і кожен рендер Googlebot = кілька
+   викликів проксі; ціна — ці сторінки не потраплять у Google
 
 ---
 
@@ -1896,3 +1973,8 @@ Steam приймає `realm`/`return_to` з `http://localhost:8788` для те�
 - **25.11.2026 (друга частина)** — про-гравці: вкладка й сторінка `/pros`, блок про на сторінках героїв, поріг
   меню-бургера 1080 px (розділ 6, п. 38); оновлено розділи 1, 2, 6 і Частину I (§1, §3 проксі й знімки, §4 файли,
   маршрути, API, шапка, брейкпоінти)
+- **02.12.2026** — денний ліміт функцій Cloudflare вичерпано: маячок статистики одним запитом на візит замість
+  запиту на кожен перехід, проксі `/api/dl` лише для своїх сторінок (розділ 6, п. 40); оновлено розділи 2
+  (рядок «Ліміт функцій Cloudflare»), 3 («Вартість») і Частину I (§3 проксі й статистика власника, §4 файли)
+- **20.12.2026** — ліміт функцій вичерпано вдруге: фікс 02.12 лежав незакомічений і на живий сайт не потрапив
+  (розділ 6, п. 41); оновлено розділи 2 (рядок «Ліміт функцій Cloudflare»), 6, 9 (п. 6: правило WAF, питання про robots)

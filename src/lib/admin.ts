@@ -143,10 +143,51 @@ const skipped = () => {
   }
 };
 
+/* ----------------------------- page views ----------------------------- */
+
 /** The external referrer goes with the first view of a page load only (later views are clicks inside the site). */
 let referrerSent = false;
 /** The landing link's `?query` (`?ref=twitch`, `utm_source=…`), read before the router rewrites the address. */
 const landingQuery = typeof location === 'undefined' ? '' : location.search.slice(0, 400);
+
+/** A view waiting to be sent: the path, the page load's referrer / landing query and when it happened. */
+interface QueuedView {
+  p: string;
+  r?: string;
+  q?: string;
+  /** Date.now() of the view */
+  t: number;
+}
+
+/**
+ * Views are collected and sent in ONE beacon, not one request per page: every `/api/nav` is a Pages
+ * Function call and a few D1 rows (Free plan: 100k of each a day), and a visitor clicking through pages
+ * and hero tabs used to cost one of each per click. The queue is sent when the tab goes away
+ * (`visibilitychange` → hidden and `pagehide` — the standard pair; iOS fires only `pagehide`), when it
+ * holds QUEUE_MAX views, and QUEUE_MS after the first view at the latest, so a tab left open all evening
+ * still reports. Each view carries `a` = seconds ago, so the server stores the time it happened.
+ */
+const QUEUE_MAX = 10;
+const QUEUE_MS = 4 * 60_000;
+const queue: QueuedView[] = [];
+let timer: ReturnType<typeof setTimeout> | undefined;
+let listening = false;
+
+/** Sends what is queued (nothing when the queue is empty, so a second "hidden" costs no request). */
+function flushViews() {
+  if (timer !== undefined) {
+    clearTimeout(timer);
+    timer = undefined;
+  }
+  if (!queue.length) return;
+  const now = Date.now();
+  const views = queue.splice(0, queue.length).map(({ p, r, q, t }) => ({ p, r, q, a: Math.max(0, Math.round((now - t) / 1000)) }));
+  try {
+    navigator.sendBeacon('/api/nav', new Blob([JSON.stringify({ v: views })], { type: 'text/plain' }));
+  } catch {
+    /* a refused beacon only loses statistics */
+  }
+}
 
 /**
  * One page view for the owner's stats. Production builds only (dev has no Functions); a plain-text Blob
@@ -155,10 +196,18 @@ const landingQuery = typeof location === 'undefined' ? '' : location.search.slic
 export function sendPageView(path: string) {
   if (!import.meta.env.PROD || typeof navigator === 'undefined' || typeof navigator.sendBeacon !== 'function' || skipped()) return;
   try {
-    const r = referrerSent ? undefined : document.referrer || undefined;
-    const q = referrerSent ? undefined : landingQuery || undefined;
+    queue.push({ p: path, r: referrerSent ? undefined : document.referrer || undefined, q: referrerSent ? undefined : landingQuery || undefined, t: Date.now() });
     referrerSent = true;
-    navigator.sendBeacon('/api/nav', new Blob([JSON.stringify({ p: path, r, q })], { type: 'text/plain' }));
+    if (!listening) {
+      listening = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flushViews();
+      });
+      window.addEventListener('pagehide', flushViews);
+    }
+    // a page opened in a background tab never goes "hidden" — send it right away
+    if (queue.length >= QUEUE_MAX || document.visibilityState === 'hidden') flushViews();
+    else timer ??= setTimeout(flushViews, QUEUE_MS);
   } catch {
     /* ignore */
   }

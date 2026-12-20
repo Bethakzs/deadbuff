@@ -196,38 +196,65 @@ export async function visitorId(secret: string, req: Request): Promise<string> {
   return [...hash.slice(0, 10)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export interface View {
-  /** normalized path with the language prefix */
-  path: string;
+export interface Views {
+  /** the batch's views, oldest first (normalized path with the language prefix + unix seconds) */
+  views: { path: string; at: number }[];
   /** daily visitor hash */
   vid: string;
   /** logged-in account, if any */
   userId: number | null;
   geo: Geo;
   ua: string;
-  /** where the page load came from (first page of a page load only, else all null) */
+  /** where the page load came from (sent with the first view of a page load, else all null) */
   source: Source;
 }
 
 /** A new visit starts after this long without a page view. */
 const VISIT_GAP = 30 * 60;
+/** Pages kept per visit (the report shows 40) — one endless session can't fill the table. */
+const MAX_VISIT_PAGES = 60;
 
-/** One page view: the daily counters + the visit it belongs to (an open one, else a new one). */
-export function recordView(db: D1Database, v: View) {
+/**
+ * A batch of page views (the SPA sends one beacon per visit, not per page — see lib/admin.ts): the daily
+ * counters, plus the visit they belong to (an open one, else a new one). Rows written stay close to the
+ * number of views: the counters are grouped per path, the visit is touched once.
+ */
+export function recordViews(db: D1Database, v: Views) {
+  const views = v.views;
+  if (!views.length) return quiet(Promise.resolve());
   const day = today();
-  const now = nowSec();
-  const lang = v.path.match(LANG_PREFIX)?.[1] ?? 'en';
-  const bare = v.path.replace(LANG_PREFIX, '') || '/';
+  const started = views[0].at;
+  const last = views[views.length - 1].at;
+  const lang = views[0].path.match(LANG_PREFIX)?.[1] ?? 'en';
+  const bare = (path: string) => path.replace(LANG_PREFIX, '') || '/';
+  const perPath = new Map<string, number>();
+  for (const x of views) perPath.set(x.path, (perPath.get(x.path) ?? 0) + 1);
   return quiet(
     q(db, async () => {
       const open = await db
-        .prepare('SELECT id FROM visits WHERE vid = ? AND last_at >= ? ORDER BY last_at DESC LIMIT 1')
-        .bind(v.vid, now - VISIT_GAP)
-        .first<{ id: number }>();
+        .prepare('SELECT id, views FROM visits WHERE vid = ? AND last_at >= ? ORDER BY last_at DESC LIMIT 1')
+        .bind(v.vid, started - VISIT_GAP)
+        .first<{ id: number; views: number }>();
       const counters = [
-        db.prepare('INSERT INTO page_views (day, path, views) VALUES (?, ?, 1) ON CONFLICT (day, path) DO UPDATE SET views = views + 1').bind(day, v.path),
+        ...[...perPath].map(([path, n]) =>
+          db
+            .prepare('INSERT INTO page_views (day, path, views) VALUES (?1, ?2, ?3) ON CONFLICT (day, path) DO UPDATE SET views = views + ?3')
+            .bind(day, path, n),
+        ),
         db.prepare('INSERT OR IGNORE INTO day_visitors (day, vid) VALUES (?, ?)').bind(day, v.vid),
       ];
+      /** The visit's pages: `n` continues its count; a clash (two beacons at once) drops the row, not the batch. */
+      const pages = (visitId: number | null, base: number) =>
+        views
+          .map((x, i) => ({ n: base + i + 1, at: x.at, path: bare(x.path) }))
+          .filter((r) => r.n <= MAX_VISIT_PAGES)
+          .map((r) =>
+            visitId === null
+              ? // straight after the INSERT below: last_insert_rowid() is the new visit (inserts into
+                // visit_pages don't change it — the table is WITHOUT ROWID)
+                db.prepare('INSERT OR IGNORE INTO visit_pages (visit_id, n, at, path) VALUES (last_insert_rowid(), ?, ?, ?)').bind(r.n, r.at, r.path)
+              : db.prepare('INSERT OR IGNORE INTO visit_pages (visit_id, n, at, path) VALUES (?, ?, ?, ?)').bind(visitId, r.n, r.at, r.path),
+          );
       if (open) {
         await db.batch([
           ...counters,
@@ -235,16 +262,15 @@ export function recordView(db: D1Database, v: View) {
           // within 30 minutes); a known source is never overwritten
           db
             .prepare(
-              `UPDATE visits SET last_at = ?2, views = views + 1, user_id = COALESCE(?3, user_id),
+              `UPDATE visits SET last_at = MAX(last_at, ?2), views = views + ?8, user_id = COALESCE(?3, user_id),
                  ref = CASE WHEN ref IS NULL AND tag IS NULL THEN ?4 ELSE ref END,
                  ref_path = CASE WHEN ref IS NULL AND tag IS NULL THEN ?5 ELSE ref_path END,
                  tag = CASE WHEN ref IS NULL AND tag IS NULL THEN ?6 ELSE tag END,
                  term = COALESCE(term, ?7)
                WHERE id = ?1`,
             )
-            .bind(open.id, now, v.userId, v.source.ref, v.source.refPath, v.source.tag, v.source.term),
-          // n = the visit's new view count (same transaction, so two quick views can't clash)
-          db.prepare('INSERT INTO visit_pages (visit_id, n, at, path) SELECT id, views, ?2, ?3 FROM visits WHERE id = ?1').bind(open.id, now, bare),
+            .bind(open.id, last, v.userId, v.source.ref, v.source.refPath, v.source.tag, v.source.term, views.length),
+          ...pages(open.id, open.views),
         ]);
       } else {
         const ua = parseUa(v.ua);
@@ -253,14 +279,15 @@ export function recordView(db: D1Database, v: View) {
           db
             .prepare(
               `INSERT INTO visits (day, vid, user_id, started_at, last_at, views, lang, country, city, region, isp, device, browser, os, ref, ref_path, term, tag)
-               VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             )
             .bind(
               day,
               v.vid,
               v.userId,
-              now,
-              now,
+              started,
+              last,
+              views.length,
               lang,
               v.geo.country,
               v.geo.city,
@@ -274,7 +301,7 @@ export function recordView(db: D1Database, v: View) {
               v.source.term,
               v.source.tag,
             ),
-          db.prepare('INSERT INTO visit_pages (visit_id, n, at, path) VALUES (last_insert_rowid(), 1, ?, ?)').bind(now, bare),
+          ...pages(null, 0),
         ]);
       }
     }),

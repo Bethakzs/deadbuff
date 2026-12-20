@@ -107,6 +107,18 @@ export const onRequestGet: Fn<'path'> = async (context) => {
     return new Response('Not found', { status: 404, headers: { 'x-robots-tag': 'noindex' } });
   }
 
+  /*
+   * Only this site's own pages may use the proxy. A browser sends `sec-fetch-site: same-origin` for a
+   * fetch() from our pages (Googlebot's renderer as well); scrapers and bots that found the open endpoint
+   * send nothing — and each of their calls would spend a Function invocation of the daily quota and our
+   * Deadlock API key. The refusal carries no `x-proxy-upstream`, so a browser too old for the header
+   * (Safari < 16.4) just talks to the API directly, exactly as when the quota is used up.
+   * Checking by hand: `curl -H 'sec-fetch-site: same-origin' https://deadbuff.net/api/dl/patches -i`.
+   */
+  const site = request.headers.get('sec-fetch-site');
+  const ourPage = site ? site === 'same-origin' : (request.headers.get('referer') ?? '').startsWith(`${url.origin}/`);
+  if (!ourPage) return new Response('Forbidden', { status: 403, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+
   const p = policy(path);
   const query = canonicalQuery(url);
   const cacheKey = new Request(`${url.origin}/api/dl/${path}${query ? `?${query}` : ''}`, { method: 'GET' });
