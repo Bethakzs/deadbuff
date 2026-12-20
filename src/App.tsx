@@ -21,6 +21,7 @@ import { LoginPage } from './pages/Login';
 import { MatchPage } from './pages/Match';
 import { MatchesPage } from './pages/Matches';
 import { NotFound } from './pages/NotFound';
+import { ServerDown } from './pages/ServerDown';
 import { PatchesPage } from './pages/Patches';
 import { PlayerPage } from './pages/Player';
 import { PlayersPage } from './pages/Players';
@@ -79,6 +80,8 @@ export default function App() {
           <Route path="/wiki/:slug?" element={<WikiPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/admin" element={<AdminPage />} />
+          {/* only reached when Pages Functions are down and /api/* falls back to the SPA (e.g. Sign in with Steam) */}
+          <Route path="/api/*" element={<ServerDown />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </AnimatePresence>

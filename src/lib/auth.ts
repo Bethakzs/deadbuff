@@ -32,6 +32,8 @@ export type AuthError =
   | 'too_many'
   | 'not_configured'
   | 'needs_password'
+  /** the Functions didn't run (daily quota used up → Pages serves a static page instead): every endpoint answers JSON */
+  | 'unavailable'
   | 'unknown';
 
 export class AuthFailure extends Error {
@@ -57,7 +59,9 @@ export async function own<T>(path: string, init: { method?: string; body?: unkno
     if ((e as Error).name === 'AbortError') throw e;
     throw new AuthFailure('unknown', 0);
   }
-  const data = (res.headers.get('content-type') ?? '').includes('json') ? await res.json().catch(() => null) : null;
+  // our endpoints always answer JSON; anything else (the SPA's index.html, a 405 for POST) means no Function ran
+  if (!(res.headers.get('content-type') ?? '').includes('json')) throw new AuthFailure('unavailable', res.status);
+  const data = await res.json().catch(() => null);
   if (!res.ok) throw new AuthFailure((data?.error as AuthError) ?? (res.status === 503 ? 'not_configured' : 'unknown'), res.status);
   return data as T;
 }

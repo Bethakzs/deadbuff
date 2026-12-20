@@ -1464,6 +1464,12 @@
 .not-found h1 {
   font-size: 44px;
 }
+.not-found__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
 
 /* ----------------------------- PLAYERS --------------------------- */
 .player-search {

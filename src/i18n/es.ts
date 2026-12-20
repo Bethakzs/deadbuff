@@ -258,6 +258,9 @@ export const es: Record<MsgKey, Msg> = {
   'nf.title': 'Perdido en la Manzana Maldita',
   'nf.text': 'Este callejón no lleva a ninguna parte — vuelve antes de que sea tarde',
   'nf.back': 'Volver a lugar seguro',
+  'down.title': 'El inicio de sesión no está disponible por ahora',
+  'down.text': 'Nuestro servidor de cuentas está en pausa — vuelve a intentarlo un poco más tarde, el resto del sitio funciona con normalidad',
+  'down.home': 'Ir al inicio',
 
   'hero.tab.overview': 'Resumen',
   'hero.tab.builds': 'Builds',
@@ -576,6 +579,7 @@ export const es: Record<MsgKey, Msg> = {
   'auth.err.too_many': 'Demasiados intentos — espera unos minutos y vuelve a intentarlo',
   'auth.err.not_configured': 'Las cuentas aún no están activadas en este sitio',
   'auth.err.needs_password': 'Primero crea una contraseña — si no, no podrías entrar sin Steam',
+  'auth.err.unavailable': 'El inicio de sesión no está disponible por ahora — inténtalo un poco más tarde',
   'auth.err.unknown': 'Algo salió mal — inténtalo de nuevo',
 
   'account.eyebrow': 'Cuenta',

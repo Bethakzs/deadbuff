@@ -259,6 +259,9 @@ export const de: Record<MsgKey, Msg> = {
   'nf.title': 'Verirrt im Verfluchten Apfel',
   'nf.text': 'Diese Gasse führt nirgendwohin — kehr um, solange du noch kannst',
   'nf.back': 'Zurück in Sicherheit',
+  'down.title': 'Anmeldung vorübergehend nicht verfügbar',
+  'down.text': 'Unser Kontoserver macht gerade Pause — versuch es etwas später noch einmal, der Rest der Seite funktioniert wie gewohnt',
+  'down.home': 'Zur Startseite',
 
   'hero.tab.overview': 'Übersicht',
   'hero.tab.builds': 'Builds',
@@ -577,6 +580,7 @@ export const de: Record<MsgKey, Msg> = {
   'auth.err.too_many': 'Zu viele Versuche — warte ein paar Minuten und versuch es erneut',
   'auth.err.not_configured': 'Konten sind auf dieser Seite noch nicht aktiviert',
   'auth.err.needs_password': 'Lege zuerst ein Passwort fest — sonst kannst du dich ohne Steam nicht mehr anmelden',
+  'auth.err.unavailable': 'Anmeldung vorübergehend nicht verfügbar — versuch es etwas später noch einmal',
   'auth.err.unknown': 'Etwas ist schiefgelaufen — bitte versuch es noch einmal',
 
   'account.eyebrow': 'Konto',

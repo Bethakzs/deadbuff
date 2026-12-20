@@ -529,6 +529,7 @@ src/
       Article.tsx          renders a declarative article from lib/wiki.ts (p / cards / table / terms / link blocks) + the
                            custom blocks Levels (0–35), Tiers (shop prices + items per slot) and Ranks (badge distribution)
     NotFound.tsx
+    ServerDown.tsx         /api/* while the Functions are down: "Sign-in is temporarily unavailable" + Retry / home
     hero/
       HeroPage.tsx         header (bg art, portrait, SVG name, stats) + sticky tabs; sets --hero colour on <html>
       HeroOverview.tsx     abilities, skill order, most played builds, pro players (HeroPros) | positions (role bars), core items, matchups, base stats
@@ -579,6 +580,7 @@ src/
 | `/players/:accountId` | Player profile: rank, recent form, match history, heroes, teammates; "It's me" button |
 | `/me` | Personal dashboard of "me" (linked Steam account, else "It's me"); guests get a sign-in prompt (SPA only) |
 | `/admin` | Site stats for the owner (users in the `ADMIN_USERS` variable): sign-ups Steam vs password, sign-ins, active users, page views, then "Visits in detail" (visits, who opened which pages, top visitors, where they come from — source groups with landing pages, link tags, referrer pages, search words — countries, cities, providers, devices, latest visits with city / provider and source chips). The owner's own activity is not counted. Shown in the account menu only to admins. SPA only (rewritten to `/app`) |
+| `/api/*` | "Sign-in is temporarily unavailable" (`ServerDown.tsx`). The SPA only renders here when the Pages Functions didn't run (daily quota used up → Pages serves `index.html` for `/api/*`) — in practice "Sign in with Steam" and the way back from Steam, which used to end on the 404. "Retry" goes to the router path WITHOUT the language prefix the SPA may add (`/uk/api/…` is a page, only `/api/…` reaches a Function); after the Steam callback it goes to `/login`. `noindex`. The password form says the same: `own()` turns any non-JSON answer into `AuthFailure('unavailable')` |
 | `*` | 404 |
 
 **Every route also exists under `/uk`, `/de`, `/es`, `/ru`** (`/uk/heroes/haze/builds`). The language prefix is the React Router
@@ -1648,7 +1650,17 @@ deadbuff.net (Twitch-панель, Reddit, Discord, опис репозитор�
     браузер, тож найімовірніше так), тому головний захист — правило WAF (розділ 9, п. 6): блокує ці мережі на `/api/`,
     `/players/` і `/matches/` ще **до** функції; решта сайту для них лишається відкритою (статика безкоштовна).
     Без нього бот, якому проксі відмовив, ішов би з наших сторінок гравців прямо в Deadlock API — тобто навантаження
-    перейшло б на партнера, тому сторінки гравців і матчів закриті для них теж
+    перейшло б на партнера, тому сторінки гравців і матчів закриті для них теж.
+    **Вхід під час вичерпаного ліміту.** Власник не зміг увійти: «Увійти через Steam» вело на «404 Загубився в
+    Проклятому Яблуці» — замість функції `/api/auth/steam/login` Pages віддавав `index.html`, а SPA не знав такої
+    сторінки (вхід за паролем мовчки писав «Щось пішло не так»). Запит власника — замість 404 писати «Вхід тимчасово
+    недоступний — спробуй пізніше». Зроблено: сторінка для `/api/*` (`ServerDown.tsx`) — «Вхід тимчасово недоступний»,
+    «Сервер акаунтів узяв перерву — спробуй трохи пізніше, решта сайту працює як завжди», кнопки «Повторити» і «На
+    головну»; форма входу / реєстрації й дії на `/account` пишуть «Вхід тимчасово недоступний — спробуй трохи пізніше».
+    Нюанс: сайт сам додає мовний префікс (`/uk/api/…`), а функції живуть лише на `/api/…`, тож «Повторити» йде на адресу
+    без префікса. Перевірено локально (`deadbuff-preview` — статика без функцій, як на живому сайті з вичерпаним
+    лімітом): справжній клік «Увійти через Steam» з `/uk/login`, «Повторити», форма за паролем; EN / UA / DE / ES / RU,
+    375 px без горизонтального скролу
 29. **18.11 — статистика без власника + візити детально.** Запит: «щоб моя статистика не показувалась (з мого
     акаунта)» і «трекати, хто на які сторінки заходить — з однією сесією чи з різними, щоб бачити, що перегляди не
     накручують»; старий розділ «Відвідування» лишити, детальніше — нижче. Зроблено: `/api/nav` не рахує акаунти з
@@ -2000,4 +2012,6 @@ Steam приймає `realm`/`return_to` з `http://localhost:8788` для те�
 - **20.12.2026** — ліміт функцій вичерпано вдруге: фікс 02.12 лежав незакомічений і на живий сайт не потрапив
   (розділ 6, п. 41); оновлено розділи 2 (рядок «Ліміт функцій Cloudflare»), 6, 9 (п. 6: правило WAF, питання про robots).
   Того ж дня — розбір статистики Cloudflare: ліміт з'їдають ШІ-краулери (Exa, GPTBot, ReflectionAI), маячок більше
-  не надсилається для ботів (`src/lib/bots.ts`), правило WAF під їхні мережі; оновлено Частину I (§3 статистика, §4 файли)
+  не надсилається для ботів (`src/lib/bots.ts`), правило WAF під їхні мережі; оновлено Частину I (§3 статистика, §4 файли).
+  Потім — сторінка «Вхід тимчасово недоступний» замість 404, коли функції лежать (розділ 6, п. 41); оновлено Частину I
+  (§4 файли й маршрути)

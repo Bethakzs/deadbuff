@@ -286,6 +286,9 @@ export const en = {
   'nf.title': 'Lost in the Cursed Apple',
   'nf.text': "This alley leads nowhere — and the Walker is probably watching",
   'nf.back': 'Back to safety',
+  'down.title': 'Sign-in is temporarily unavailable',
+  'down.text': 'Our account server is taking a break — try again a bit later, the rest of the site works as usual',
+  'down.home': 'To the home page',
 
   /* hero page */
   'hero.tab.overview': 'Overview',
@@ -605,6 +608,7 @@ export const en = {
   'auth.err.too_many': 'Too many attempts — wait a few minutes and try again',
   'auth.err.not_configured': 'Accounts aren’t switched on yet on this site',
   'auth.err.needs_password': 'Set a password first — otherwise you couldn’t log in without Steam',
+  'auth.err.unavailable': 'Sign-in is temporarily unavailable — try again a bit later',
   'auth.err.unknown': 'Something went wrong — please try again',
 
   'account.eyebrow': 'Account',
