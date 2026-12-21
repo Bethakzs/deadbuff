@@ -44,6 +44,7 @@ import {
   steamShardFile,
   type SnapshotIndex,
 } from './snapshot';
+import { isCrawlerWithoutLiveData } from './bots';
 
 export const API_BASE = 'https://api.deadlock-api.com/v1';
 
@@ -59,6 +60,13 @@ const PROD = import.meta.env?.PROD === true;
  */
 const PROXY_BASE = '/api/dl';
 let viaProxy = PROD || import.meta.env?.VITE_API_PROXY === '1';
+
+/**
+ * Crawlers and automated browsers other than search engines (lib/bots.ts) get the static snapshots and
+ * nothing else: no proxy call (our 100k Function calls a day) and no direct call (the partner's API). AI
+ * crawlers render player and match pages — an endless graph of links — and ate the whole quota this way.
+ */
+const snapshotsOnly = PROD && isCrawlerWithoutLiveData();
 
 type Params = Record<string, string | number | boolean | null | undefined>;
 
@@ -155,6 +163,7 @@ async function get<T>(path: string, params: Params = {}, signal?: AbortSignal): 
   if (PROD) {
     const snap = await fromSnapshot<T>(path, clean, signal);
     if (snap !== undefined) return snap;
+    if (snapshotsOnly) throw new ApiError(503, `No live data for automated browsers (${path})`);
   }
 
   if (viaProxy) {

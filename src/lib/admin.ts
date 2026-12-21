@@ -4,7 +4,7 @@
  * ------------------------------------------------------------------ */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { own } from './auth';
-import { isBotUa } from './bots';
+import { isAutomatedBrowser } from './bots';
 
 export type AuthEvent = 'register_password' | 'register_steam' | 'login_password' | 'login_steam' | 'link_steam';
 
@@ -144,12 +144,6 @@ const skipped = () => {
   }
 };
 
-/**
- * Crawlers that render the SPA (bot user agent, or a browser driven by automation: `navigator.webdriver`)
- * send no beacon at all. The server drops them too, but by then the Function call is already counted.
- */
-const automated = () => isBotUa(navigator.userAgent) || navigator.webdriver === true;
-
 /* ----------------------------- page views ----------------------------- */
 
 /** The external referrer goes with the first view of a page load only (later views are clicks inside the site). */
@@ -201,7 +195,8 @@ function flushViews() {
  * keeps it a simple request. Never throws — statistics must not break the page.
  */
 export function sendPageView(path: string) {
-  if (!import.meta.env.PROD || typeof navigator === 'undefined' || typeof navigator.sendBeacon !== 'function' || skipped() || automated()) return;
+  // crawlers that render the SPA send no beacon at all: the server drops them too, but by then the Function call is counted
+  if (!import.meta.env.PROD || typeof navigator === 'undefined' || typeof navigator.sendBeacon !== 'function' || skipped() || isAutomatedBrowser()) return;
   try {
     queue.push({ p: path, r: referrerSent ? undefined : document.referrer || undefined, q: referrerSent ? undefined : landingQuery || undefined, t: Date.now() });
     referrerSent = true;

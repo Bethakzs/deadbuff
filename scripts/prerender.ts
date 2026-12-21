@@ -1267,7 +1267,11 @@ async function main() {
   // instead of the page ("Crawled – currently not indexed"). The API proxy must stay crawlable
   // (longest rule wins: Allow /api/dl/ beats Disallow /api/); the direct fallback, api.deadlock-api.com,
   // disallows all bots in its own robots.txt. Auth / account endpoints stay blocked.
-  const robots = 'User-agent: *\nAllow: /\nAllow: /api/dl/\nDisallow: /api/\n';
+  // Player and match pages (every language) are closed too: they are personal, never in the sitemap, and link
+  // to each other without end (match → 12 players → their matches…). AI crawlers rendering that graph used up
+  // the day's 100k Function calls (README Частина II §6 п. 41–42); Googlebot hardly ever went there.
+  const personal = LANGS.flatMap((l) => [`Disallow: ${l.prefix}/players/`, `Disallow: ${l.prefix}/matches/`]).join('\n');
+  const robots = `User-agent: *\nAllow: /\nAllow: /api/dl/\nDisallow: /api/\n${personal}\n`;
   const today = new Date().toISOString().slice(0, 10);
   if (SITE_URL) {
     // sitemap.xml is an index of one sitemap per page kind: Search Console then reports indexing per file
