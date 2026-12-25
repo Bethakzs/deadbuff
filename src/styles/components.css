@@ -1357,6 +1357,51 @@ a.chip:hover {
 .hero-chip:hover .hero-chip__name {
   color: rgb(var(--hero));
 }
+.hero-chip__pic {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+/* "Builds · Items" under a hero's name: links to the hero's two tabs */
+.hero-tab-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.hero-tab-links a {
+  padding: 3px 0;
+  color: var(--brass);
+  white-space: nowrap;
+  transition: color var(--dur);
+}
+.hero-tab-links a:hover {
+  color: var(--brass-hi);
+}
+.hero-tabs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 6px;
+}
+.hero-tabs-grid li {
+  min-width: 0;
+  padding: 7px 10px 5px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.hero-tabs-grid .hero-chip {
+  display: flex;
+}
+.hero-tabs-grid .hero-chip__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 720px) {
+  .hero-tabs-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
 
 /* ---------------------------- hero card -------------------------- */
 .hero-card {

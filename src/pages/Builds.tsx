@@ -2,8 +2,8 @@ import { motion } from 'framer-motion';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { BuildCard } from '../components/BuildCard';
 import { BuildTagFilter } from '../components/BuildTagFilter';
-import { HeroAvatar } from '../components/HeroChip';
-import { Empty, ErrorState, Page, Segmented, Skeleton } from '../components/UI';
+import { HeroAvatar, HeroTabsChip } from '../components/HeroChip';
+import { Empty, ErrorState, Page, SectionTitle, Segmented, Skeleton } from '../components/UI';
 import { useHeroes, useItems } from '../hooks/useAssets';
 import { useBuildPages, useSteamProfiles } from '../hooks/useStats';
 import { useT } from '../i18n';
@@ -121,6 +121,19 @@ export function BuildsPage() {
               {t('hb.loadMore')}
             </button>
           </motion.div>
+        )}
+
+        {heroes.list.length > 0 && (
+          <>
+            <SectionTitle title={t('builds.byHero')} />
+            <ul className="hero-tabs-grid">
+              {heroes.list.map((h) => (
+                <li key={h.id}>
+                  <HeroTabsChip hero={h} />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
     </Page>

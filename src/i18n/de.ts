@@ -224,6 +224,7 @@ export const de: Record<MsgKey, Msg> = {
   'builds.sortUpdated': 'Kürzlich aktualisiert',
   'builds.search': 'Build-Namen durchsuchen',
   'builds.empty': 'Keine Builds zu dieser Suche',
+  'builds.byHero': 'Builds und Items nach Held',
 
   'players.eyebrow': 'Spielersuche',
   'players.title': 'Finde einen Spieler',

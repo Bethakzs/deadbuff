@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { useMemo } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { FilterBar } from '../components/FilterBar';
-import { HeroAvatar } from '../components/HeroChip';
+import { HeroAvatar, HeroTabLinks } from '../components/HeroChip';
 import { ItemIcon } from '../components/ItemIcon';
 import { Empty, ErrorState, Page, Panel, SectionTitle, Skeleton, SkeletonRows } from '../components/UI';
 import { Delta, WinRate } from '../components/WinRate';
@@ -77,15 +77,22 @@ function CounterRow({ hero, fx, expected, rank, enemy }: { hero: Hero; fx: PairE
       transition={{ duration: 0.25, delay: Math.min(rank * 0.03, 0.3) }}
     >
       <span className="ctr-row__rank num">{String(rank + 1).padStart(2, '0')}</span>
-      <Link to={`/heroes/${hero.slug}`} className="ctr-row__hero">
-        <HeroAvatar hero={hero} size={42} />
+      <div className="ctr-row__hero">
+        <Link to={`/heroes/${hero.slug}`} className="hero-chip__pic" tabIndex={-1} aria-hidden>
+          <HeroAvatar hero={hero} size={42} />
+        </Link>
         <span className="ctr-row__who">
-          <b>{hero.name}</b>
-          <small className="muted">
-            {fmtCompact(fx.matches)} {t('ctr.games')}
-          </small>
+          <Link to={`/heroes/${hero.slug}`}>
+            <b>{hero.name}</b>
+          </Link>
+          <span className="ctr-row__sub">
+            <small className="muted">
+              {fmtCompact(fx.matches)} {t('ctr.games')}
+            </small>
+            <HeroTabLinks hero={hero} />
+          </span>
         </span>
-      </Link>
+      </div>
       <span className="ctr-row__stat">
         <WinRate value={fx.wr} />
         <small>{t('ctr.vsName', { name: enemy.name })}</small>
@@ -183,6 +190,7 @@ export function CountersPage() {
               <Link className="btn btn--ghost" to={`/heroes/${hero.slug}`}>
                 {t('ctr.heroPage', { name: hero.name })}
               </Link>
+              <HeroTabLinks hero={hero} />
             </div>
           </div>
           <FilterBar fetching={(isFetching || counters.isFetching) && !loading} />

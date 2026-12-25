@@ -223,6 +223,7 @@ export const uk: Record<MsgKey, Msg> = {
   'builds.sortUpdated': 'Нещодавно оновлені',
   'builds.search': 'Пошук за назвою білда',
   'builds.empty': 'Немає білдів за цим запитом',
+  'builds.byHero': 'Білди й предмети героїв',
 
   'players.eyebrow': 'Пошук гравця',
   'players.title': 'Знайди гравця',

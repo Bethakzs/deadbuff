@@ -249,6 +249,7 @@ export const en = {
   'builds.sortUpdated': 'Recently updated',
   'builds.search': 'Search build names',
   'builds.empty': 'No builds match that search',
+  'builds.byHero': 'Builds and items by hero',
 
   /* players */
   'players.eyebrow': 'Player lookup',

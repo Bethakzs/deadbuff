@@ -401,9 +401,15 @@ function navBlock(lang: Lang) {
   return `<nav>${link(lang, '/', 'Deadbuff')}${link(lang, '/tier-list', t(lang, 'nav.tierList'))}${link(lang, '/heroes', t(lang, 'nav.heroes'))}${link(lang, '/builds', t(lang, 'nav.builds'))}${link(lang, '/items', t(lang, 'nav.items'))}${link(lang, '/draft', t(lang, 'nav.draft'))}${link(lang, '/pros', t(lang, 'nav.pros'))}${link(lang, '/counters', t(lang, 'ctr.eyebrow'))}${link(lang, '/wiki', t(lang, 'nav.wiki'))}${link(lang, '/patches', t(lang, 'nav.patches'))}${link(lang, '/players', t(lang, 'nav.players'))}${link(lang, '/matches', t(lang, 'nav.matches'))}${link(lang, '/leaderboard', t(lang, 'nav.leaderboard'))}</nav>`;
 }
 
-function heroLinks(d: Data, lang: Lang, rows = d.rows) {
+/** " · Haze: Builds · Haze: Items" — links to the hero's two tabs, like HeroTabLinks in the app. */
+function heroTabLinks(d: Data, lang: Lang, hero: Hero) {
+  const { name } = heroText(d, hero, lang);
+  return (['builds', 'items'] as const).map((tab) => ` · ${link(lang, `/heroes/${hero.slug}/${tab}`, `${name}: ${t(lang, `hero.tab.${tab}`)}`)}`).join('');
+}
+
+function heroLinks(d: Data, lang: Lang, rows = d.rows, tabs = false) {
   return `<ul>${rows
-    .map((r) => `<li>${link(lang, `/heroes/${r.hero.slug}`, heroText(d, r.hero, lang).name)} — ${esc(t(lang, 'stat.winRate'))} ${pct(lang, r.winRate)}, ${esc(t(lang, 'stat.pickRate'))} ${pct(lang, r.pickRate)}</li>`)
+    .map((r) => `<li>${link(lang, `/heroes/${r.hero.slug}`, heroText(d, r.hero, lang).name)} — ${esc(t(lang, 'stat.winRate'))} ${pct(lang, r.winRate)}, ${esc(t(lang, 'stat.pickRate'))} ${pct(lang, r.pickRate)}${tabs ? heroTabLinks(d, lang, r.hero) : ''}</li>`)
     .join('')}</ul>`;
 }
 
@@ -706,7 +712,7 @@ function pages(d: Data): PageDef[] {
       title: (l) => t(l, 'meta.builds'),
       description: (l) => t(l, 'meta.desc.builds'),
       image: fallbackImage,
-      body: (l) => `<h1>${esc(t(l, 'builds.title'))}</h1><p>${esc(t(l, 'builds.sub'))}</p>${navBlock(l)}${heroLinks(d, l, byWr)}`,
+      body: (l) => `<h1>${esc(t(l, 'builds.title'))}</h1><p>${esc(t(l, 'builds.sub'))}</p>${navBlock(l)}<h2>${esc(t(l, 'builds.byHero'))}</h2>${heroLinks(d, l, byWr, true)}`,
     },
     {
       path: '/players',
@@ -833,14 +839,14 @@ function pages(d: Data): PageDef[] {
       image: hero.images.icon_hero_card ?? fallbackImage,
       body: (l) => {
         const name = nameIn(l);
-        const heroLi = (x: { hero: Hero; base: number; fx: { wr: number; delta: number; matches: number } }) =>
-          `<li>${link(l, `/heroes/${x.hero.slug}`, heroText(d, x.hero, l).name)} — ${esc(t(l, 'ctr.vsName', { name }))} ${pct(l, x.fx.wr)} · ${esc(t(l, 'ctr.usual'))} ${pct(l, x.base - ((row?.winRate ?? 0.5) - 0.5))} · ${esc(t(l, 'ctr.effect'))} ${x.fx.delta >= 0 ? '+' : '−'}${pct(l, Math.abs(x.fx.delta))} · ${x.fx.matches} ${esc(t(l, 'ctr.games'))}</li>`;
+        const heroLi = (x: { hero: Hero; base: number; fx: { wr: number; delta: number; matches: number } }, tabs = false) =>
+          `<li>${link(l, `/heroes/${x.hero.slug}`, heroText(d, x.hero, l).name)} — ${esc(t(l, 'ctr.vsName', { name }))} ${pct(l, x.fx.wr)} · ${esc(t(l, 'ctr.usual'))} ${pct(l, x.base - ((row?.winRate ?? 0.5) - 0.5))} · ${esc(t(l, 'ctr.effect'))} ${x.fx.delta >= 0 ? '+' : '−'}${pct(l, Math.abs(x.fx.delta))} · ${x.fx.matches} ${esc(t(l, 'ctr.games'))}${tabs ? heroTabLinks(d, l, x.hero) : ''}</li>`;
         return (
           `<h1>${esc(t(l, 'ctr.title', { name }))}</h1><p>${esc(t(l, 'ctr.sub', { name }))}</p>` +
           (row ? `<p>${esc(t(l, 'stat.winRate'))} ${pct(l, row.winRate)} · ${esc(t(l, 'stat.pickRate'))} ${pct(l, row.pickRate)}</p>` : '') +
-          `${navBlock(l)}<p>${link(l, `/draft?e=${hero.slug}`, t(l, 'ctr.openDraft'))} · ${link(l, `/heroes/${hero.slug}`, t(l, 'ctr.heroPage', { name }))}</p>` +
-          `<h2>${esc(t(l, 'ctr.best'))}</h2><ol>${res.counters.slice(0, 10).map(heroLi).join('')}</ol>` +
-          (res.victims.length ? `<h2>${esc(t(l, 'ctr.strongVs', { name }))}</h2><ul>${res.victims.slice(0, 6).map(heroLi).join('')}</ul>` : '') +
+          `${navBlock(l)}<p>${link(l, `/draft?e=${hero.slug}`, t(l, 'ctr.openDraft'))} · ${link(l, `/heroes/${hero.slug}`, t(l, 'ctr.heroPage', { name }))}${heroTabLinks(d, l, hero)}</p>` +
+          `<h2>${esc(t(l, 'ctr.best'))}</h2><ol>${res.counters.slice(0, 10).map((x) => heroLi(x, true)).join('')}</ol>` +
+          (res.victims.length ? `<h2>${esc(t(l, 'ctr.strongVs', { name }))}</h2><ul>${res.victims.slice(0, 6).map((x) => heroLi(x)).join('')}</ul>` : '') +
           (items.length
             ? `<h2>${esc(t(l, 'ctr.items', { name }))}</h2><ul>${items
                 .map((x) => `<li>${link(l, `/items/${itemSlugOf.get(x.itemId)}`, itemName(l, x.itemId))} +${pct(l, x.score)}</li>`)
@@ -893,7 +899,7 @@ function pages(d: Data): PageDef[] {
           `<p>${esc(itemText(it))}</p>${statLine}${navBlock(l)}` +
           (buyers.length
             ? `<h2>${esc(t(l, 'ip.heroes'))}</h2><ul>${buyers
-                .map((x) => `<li>${link(l, `/heroes/${x.hero.slug}`, heroText(d, x.hero, l).name)} — ${pct(l, x.share)} · ${esc(t(l, 'stat.winRate'))} ${pct(l, x.wr)}</li>`)
+                .map((x) => `<li>${link(l, `/heroes/${x.hero.slug}`, heroText(d, x.hero, l).name)} — ${pct(l, x.share)} · ${esc(t(l, 'stat.winRate'))} ${pct(l, x.wr)}${heroTabLinks(d, l, x.hero)}</li>`)
                 .join('')}</ul>`
             : '') +
           (from.length ? `<h2>${esc(t(l, 'ip.buildsFrom'))}</h2>${itemLinks(from)}` : '') +

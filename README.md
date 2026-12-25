@@ -473,7 +473,8 @@ src/
     BuildCard.tsx          collapsible build: pinned tag icons, preview items -> categories, skill order, copy build ID
     BuildTagFilter.tsx     build-tag chips (shared by the hero Builds tab and the build browser)
     HeroCard.tsx           portrait card (forwardRef, layout="position"), cursor light, "gloat" art on hover
-    HeroChip.tsx           HeroAvatar + HeroChip (avatar + name link)
+    HeroChip.tsx           HeroAvatar + HeroChip (avatar + name link); HeroTabLinks ("Builds · Items" links to the hero's
+                           two tabs) + HeroTabsChip (chip with those links: item pages, the grid under /builds; counter rows)
     ProGames.tsx           ProGameList (pro feed rows: result, hero, pro, K/D/A, souls, final build, time, match id →
                            /matches/:id; "lobby" chip) + ProName (→ /players/:id, region tag + leaderboard place)
     ItemTable.tsx          sortable/filterable item stats table (hero page + items page)
@@ -609,7 +610,9 @@ static text version of the page inside `#root` (`.seo-static`: hero role, stats,
 top builds with every item by category, the hero's items with pick / win rate / buy minute, win rate against every
 enemy, counters, lore, hero links) that React replaces on mount. Every static page carries the site nav (`navBlock()`)
 and a footer (`footBlock()`: wiki articles, counter guides, about); every hero tab also links its counter guide and the
-other heroes of its class; every item page its shop column (same slot and tier). **Every page needs its own title AND
+other heroes of its class; every item page its shop column (same slot and tier). `/builds`, item pages (who buys it)
+and counter pages (best counters + the hero itself) link each hero's Builds and Items tabs — `heroTabLinks()` here,
+`HeroTabLinks` in the app; keep both, Google indexes the rendered page (26.12: 4 → ~52 pages link to each of these tabs). **Every page needs its own title AND
 description** — the hero tabs use `meta.hero.<tab>` + `meta.desc.hero` (overview) / `meta.desc.hero.<tab>`, in
 both the prerender and `HeroPage` (19.11: one shared description made Google treat 1100 hero pages as duplicates).
 Data is fetched from the
@@ -1311,6 +1314,10 @@ Rules:
   «Проскановано» з датою 18.11 — це сканування ще до деплою п. 30. Для нового домену без зовнішніх посилань повна
   індексація ~2190 адрес займає тижні-місяці; найбільше пришвидшують зовнішні посилання (Reddit, Discord, Twitch-панель
   BethakZS → deadbuff.net) і живі відвідувачі з пошуку
+- Розбір 26.12 (дані GSC на 21.12, п. 43): «Виявлено» 692, «Проскановано» 0. Черга: 957 (14.11) → 717 (01.12) → 692 (21.12),
+  тобто з грудня майже стоїть. Склад: предмети 433 з 790, вкладка героя «Білди» 114 з 220, «Предмети» 102 з 220,
+  «Матчапи» і «Лор» по 15 з 220, контрпіки 9 (усі EN), решта 4. По мовах рівно (28–33%) — прибирати de/es/ru з sitemap
+  сенсу немає. У межах типу сторінки в черзі не відрізняються від просканованих ні текстом, ні посиланнями
 
 **Запит «deadbuff» без другого слова (24.11):** у власника не знаходить, «deadbuff haze» / «deadbuff deadlock» — знаходить.
 Перевірено в чистому браузері (без історії): на «deadbuff» сайт є — 1-ше місце `/ru/items`, далі вікі, драфт, матчі,
@@ -1691,6 +1698,16 @@ deadbuff.net (Twitch-панель, Reddit, Discord, опис репозитор�
     за заявою і Exa) перестануть їх рендерити. `/players` (пошук гравця) і `/heroes/…/matches` не зачеплені.
     **Чого це не лікує:** бот із user-agent звичайного Chrome без `navigator.webdriver`, який ігнорує robots, і далі
     витрачає виклики — проти нього лише правило WAF (розділ 9, п. 6)
+43. **26.12 — черга «Виявлено – не проіндексовано» (692) і посилання на вкладки героїв.** Власник прислав звіт GSC і
+    експорти причин (склад черги — розділ 5). Живий сайт перевірено як Googlebot: усі 2205 адрес sitemap — 200, на
+    вибірці зі 147 сторінок canonical / noindex / title / description у порядку, рендер із цифрами. На вкладки «Білди» й
+    «Предмети» героя вели лише 4 посилання (сусідні вкладки). Власник погодив («Додай посилання») — лише на `/builds`,
+    предметах і контрпіках: під іменем героя маленькі «Білди · Предмети» (таблиця «Хто купує», рядки контрпіків і шапка
+    `/counters/:slug`), унизу `/builds` — сітка всіх героїв «Білди й предмети героїв» (вибір героя зверху — кнопки, Google
+    по них не ходить). Те саме в статиці. Тепер на кожну з цих вкладок веде 37–71 сторінка (медіана 52). Чи це
+    пришвидшить індексацію — не доведено («Матчапи» і «Лор» Google обійшов і з 4 посиланнями): порівняти чергу за
+    3–4 тижні після деплою. Перевірено локально: збірка 2205 сторінок, 0 однакових title / description, 1280 і 375 px
+    (UA / DE / ES). **Помічено, не змінено:** `lastmod` у sitemap — завжди дата збірки, для всіх сторінок
 29. **18.11 — статистика без власника + візити детально.** Запит: «щоб моя статистика не показувалась (з мого
     акаунта)» і «трекати, хто на які сторінки заходить — з однією сесією чи з різними, щоб бачити, що перегляди не
     накручують»; старий розділ «Відвідування» лишити, детальніше — нижче. Зроблено: `/api/nav` не рахує акаунти з
@@ -2051,3 +2068,5 @@ Steam приймає `realm`/`return_to` з `http://localhost:8788` для те�
   матчів (2–6 викликів проксі кожна). Боти, крім пошуковиків, тепер отримують лише знімки, `robots.txt` закриває
   `/players/` і `/matches/` (розділ 6, п. 42); оновлено розділи 2, 6, 9 (п. 6) і Частину I (§3 статистика, §4 файли
   і robots)
+- **26.12.2026** — розбір черги GSC (692 «Виявлено») і посилання на вкладки «Білди» й «Предмети» героїв з `/builds`,
+  предметів і контрпіків (розділ 6, п. 43); оновлено розділи 5, 6 і Частину I (§4 файли, SEO prerender)

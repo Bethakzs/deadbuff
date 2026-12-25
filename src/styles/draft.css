@@ -1085,6 +1085,7 @@
 .ctr-head__cta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
   margin-top: 16px;
 }
@@ -1145,6 +1146,18 @@
 }
 .ctr-row__who small {
   font-size: 12px;
+}
+.ctr-row__who a {
+  min-width: 0;
+}
+.ctr-row__who > a b {
+  display: block;
+}
+.ctr-row__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
 }
 .ctr-row__usual .wr {
   opacity: 0.75;

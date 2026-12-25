@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { FilterBar } from '../components/FilterBar';
-import { HeroChip } from '../components/HeroChip';
+import { HeroTabsChip } from '../components/HeroChip';
 import { ItemCard, ItemIcon } from '../components/ItemIcon';
 import { CountUp, Empty, ErrorState, Page, Panel, SectionTitle, Skeleton, SkeletonRows } from '../components/UI';
 import { Delta, MeterBar, WinRate } from '../components/WinRate';
@@ -96,7 +96,7 @@ function WhoBuys({ item }: { item: Item }) {
                 {shown.map((r, i) => (
                   <motion.tr key={r.hero.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(i * 0.02, 0.3) }}>
                     <td>
-                      <HeroChip hero={r.hero} size={32} />
+                      <HeroTabsChip hero={r.hero} size={36} />
                     </td>
                     <td>
                       <div className="cell-bar">

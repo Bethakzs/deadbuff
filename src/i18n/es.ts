@@ -223,6 +223,7 @@ export const es: Record<MsgKey, Msg> = {
   'builds.sortUpdated': 'Recién actualizadas',
   'builds.search': 'Buscar por nombre de build',
   'builds.empty': 'Ninguna build coincide con la búsqueda',
+  'builds.byHero': 'Builds y objetos por héroe',
 
   'players.eyebrow': 'Buscar jugador',
   'players.title': 'Encuentra a un jugador',

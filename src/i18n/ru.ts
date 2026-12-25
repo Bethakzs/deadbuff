@@ -224,6 +224,7 @@ export const ru: Record<MsgKey, Msg> = {
   'builds.sortUpdated': 'Недавно обновлённые',
   'builds.search': 'Поиск по названию билда',
   'builds.empty': 'Нет билдов по этому запросу',
+  'builds.byHero': 'Билды и предметы героев',
 
   'players.eyebrow': 'Поиск игрока',
   'players.title': 'Найди игрока',
