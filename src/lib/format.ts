@@ -46,6 +46,10 @@ export const fmtDate = (unix: number) =>
 export const fmtLongDate = (iso: string) =>
   new Date(iso).toLocaleDateString(locale, { month: 'long', day: 'numeric', year: 'numeric' });
 
+/** A calendar day ("2026-11-26") that must not shift by time zone: "November 26, 2026", short = "Nov 26". */
+export const fmtDay = (day: string, short = false) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, { ...(short ? { month: 'short', day: 'numeric' } : { month: 'long', day: 'numeric', year: 'numeric' }), timeZone: 'UTC' });
+
 /** Elapsed time split into a count + unit key ("y" | "mo" | "w" | "d" | "h" | "m"); null = just now. */
 export function elapsed(unix: number): { n: number; unit: 'y' | 'mo' | 'w' | 'd' | 'h' | 'm' } | null {
   const diff = Date.now() / 1000 - unix;

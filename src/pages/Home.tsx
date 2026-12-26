@@ -13,8 +13,9 @@ import { HIGH_PRIORITY, useMediaQuery } from '../hooks/useMediaQuery';
 import { useBuilds, useHeroRows, useSteamProfiles } from '../hooks/useStats';
 import { useT, type MsgKey } from '../i18n';
 import { useDocumentMeta } from '../lib/seo';
-import { fmtCompact, fmtInt, fmtLongDate, fmtNum, fmtPct } from '../lib/format';
+import { fmtCompact, fmtDay, fmtInt, fmtNum, fmtPct } from '../lib/format';
 import { heroBg, heroCard, heroRgb, roleOf, type HeroRow } from '../lib/heroes';
+import { patchDay } from '../lib/patches';
 import { PositionFilter, type PositionValue } from '../components/Position';
 import { heroMatches, useRoleOptions, type RoleFilter } from './Heroes';
 
@@ -235,7 +236,7 @@ export function HomePage() {
   const byWr = useMemo(() => [...rows].sort((a, b) => b.winRate - a.winRate), [rows]);
   const byPick = useMemo(() => [...rows].sort((a, b) => b.pickRate - a.pickRate), [rows]);
   const totalMatches = rows.reduce((a, r) => a + r.stat.matches, 0) / 12;
-  const changelog = (patches.data ?? []).slice(0, 4);
+  const changelog = (patches.data ?? []).slice(0, 6);
   const grid = heroes.list.filter((h) => heroMatches(h, role, pos));
   const titleLines: MsgKey[] = ['home.title1', 'home.title2', 'home.title3'];
 
@@ -318,7 +319,7 @@ export function HomePage() {
             <span className="numbers__label">{t('home.numItems')}</span>
           </div>
           <div>
-            <span className="numbers__val">{changelog[0]?.title ?? '—'}</span>
+            <span className="numbers__val">{changelog[0] ? fmtDay(patchDay(changelog[0]), true) : '—'}</span>
             <span className="numbers__label">{t('home.numPatch')}</span>
           </div>
         </section>
@@ -402,7 +403,7 @@ export function HomePage() {
                     <motion.li key={p.link} initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }}>
                       <a href={p.link} target="_blank" rel="noreferrer" className="patch">
                         <span className="patch__title display">{p.title}</span>
-                        <span className="patch__date muted">{fmtLongDate(p.pub_date)}</span>
+                        <span className="patch__date muted">{fmtDay(patchDay(p))}</span>
                         <span className="patch__arrow" aria-hidden>
                           ↗
                         </span>

@@ -6,8 +6,9 @@
  * the context, so numbers can come from the Deadlock API (generic-data,
  * npc-units, items) and follow patches. Numbers the API doesn't have are
  * written here by hand — checked against deadlock.wiki on 17.11.2026
- * (Souls / Trooper / Death pages updated Sep–Oct 2026). Update them when
- * a patch changes the mechanic.
+ * (Souls / Trooper / Death pages updated Sep–Oct 2026), then brought up to
+ * Valve's patch notes of 26–30.11.2026. Update them when a patch changes
+ * the mechanic.
  *
  * The map article ("map", /wiki) is a hand-built React page
  * (pages/wiki/MapArticle.tsx); only its section list lives here.
@@ -124,14 +125,14 @@ const SOULS: WikiArticle = {
             return [
               [c.t('wiki.souls.src.start'), c.f.int(LEVEL_SOULS[0]), c.t('wiki.souls.src.start.d')],
               [c.t('wiki.souls.src.trooper'), perMin(c, 100, 2), c.t('wiki.souls.src.trooper.d')],
-              [c.t('wiki.souls.src.hero'), c.t('wiki.souls.upTo', { v: perMin(c, 200, 50), max: c.f.int(2200) }), c.t('wiki.souls.src.hero.d', { fb: 125 })],
+              [c.t('wiki.souls.src.hero'), c.t('wiki.souls.upTo', { v: perMin(c, 200, 50), max: c.f.int(2200) }), c.t('wiki.souls.src.hero.d', { fb: 175 })],
               [c.t('wiki.layer.camps'), ['neutral_trooper_weak', 'neutral_trooper_normal', 'neutral_trooper_strong'].map((x) => souls(c, x)).join(' · '), c.t('wiki.souls.src.camps.d')],
-              [c.t('wiki.layer.crates'), `${c.f.int(23)} · ${c.f.int(46)}`, c.t('wiki.souls.src.crates.d')],
+              [c.t('wiki.layer.crates'), `${perMin(c, 18, 2)} · ${perMin(c, 36, 4)}`, c.t('wiki.souls.src.crates.d')],
               [c.t('wiki.ev.midboss'), perMin(c, 1500, 25), c.t('wiki.souls.src.team')],
               [
                 (['wiki.obj.guardian', 'wiki.obj.walker', 'wiki.obj.baseGuardian', 'wiki.obj.shrine'] as const).map((k) => c.t(k)).join(' · '),
                 obj.every((x) => x !== undefined) ? obj.map((x) => c.f.int(x!)).join(' · ') : '—',
-                c.t('wiki.souls.src.objectives.d', { pct: o?.near_player_split_pct ?? 25 }),
+                c.t('wiki.souls.src.objectives.d', { pct: o?.near_player_split_pct ?? 40 }),
               ],
               [c.t('wiki.layer.rift'), `≈ ${c.f.int(1500)}`, c.t('wiki.souls.src.rift.d')],
               [c.t('wiki.layer.urn'), perMin(c, 250, 70), c.t('wiki.souls.src.urn.d')],
@@ -343,6 +344,7 @@ const COMBAT: WikiArticle = {
           ],
         },
         { k: 'p', text: 'wiki.combat.resist' },
+        { k: 'p', text: 'wiki.combat.amps' },
       ],
     },
     {

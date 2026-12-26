@@ -5,8 +5,8 @@
  * Positions, counts, health and souls come from the Deadlock API
  * (/assets/map, /assets/npc-units — extracted from the game files, so they
  * follow patches). Spawn / respawn times and the match timeline are not in
- * the API: they are written here by hand (checked against the community
- * wiki, 17.11.2026) — update them when a patch changes the map.
+ * the API: they are written here by hand (community wiki, 17.11.2026 +
+ * Valve's patch notes up to 22.12.2026) — update them when a patch changes the map.
  *
  * Coordinates: 0–1 over the minimap image, Hidden King base at the bottom,
  * York on the left (that's how a Hidden King player sees the minimap).
@@ -54,12 +54,15 @@ const LAYER_ENTITIES: Partial<Record<LayerId, string[]>> = {
 /** Neutral camps by size: first spawn and respawn (after the whole camp is cleared) in seconds. */
 export const CAMP_KINDS = [
   { kind: 'weak', tier: 'I', npc: 'neutral_trooper_weak', spawn: 120, respawn: 85 },
-  { kind: 'medium', tier: 'II', npc: 'neutral_trooper_normal', spawn: 300, respawn: 290 },
-  { kind: 'strong', tier: 'III', npc: 'neutral_trooper_strong', spawn: 480, respawn: 335 },
+  { kind: 'medium', tier: 'II', npc: 'neutral_trooper_normal', spawn: 300, respawn: 280 },
+  { kind: 'strong', tier: 'III', npc: 'neutral_trooper_strong', spawn: 480, respawn: 320 },
   { kind: 'vault', tier: '', npc: 'neutral_sinners_sacrifice', spawn: 480, respawn: 300 },
 ] as const;
 export type CampKind = (typeof CAMP_KINDS)[number]['kind'];
 export const campKind = (kind: string) => CAMP_KINDS.find((c) => c.kind === kind);
+
+/** Mid-Boss health at 0:00 and what it gains every minute — not in the API, from the 26.11.2026 patch notes. */
+export const MIDBOSS = { hp: 12500, perMin: 250 };
 
 /** Structures in the order they have to fall. `count` = per team. */
 export const OBJECTIVES = [

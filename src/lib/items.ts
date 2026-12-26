@@ -23,7 +23,14 @@ export const itemImage = (it?: Item) =>
 /** URL slug of a shop item, from its ENGLISH name ("Mystic Burst" → "mystic-burst"). */
 export const itemSlug = heroSlug;
 
-export const isShopItem = (it: Item) => it.type === 'upgrade' && it.shopable !== false && !it.disabled && (it.item_tier ?? 1) <= MAX_TIER;
+/**
+ * Event items the asset dump marks as sold in the shop: The Broker's 67 Christmas gifts (22–25.12.2026, free, own slots).
+ * They come without a name in any language (name = class name) and with art from images/items/seasonal/.
+ */
+const isEventItem = (it: Item) => it.name === it.class_name || (it.shop_image ?? it.image ?? '').includes('/seasonal/');
+
+export const isShopItem = (it: Item) =>
+  it.type === 'upgrade' && it.shopable !== false && !it.disabled && (it.item_tier ?? 1) <= MAX_TIER && !isEventItem(it);
 
 const humanize = (key: string) =>
   key

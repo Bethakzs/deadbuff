@@ -9,7 +9,7 @@ import { useBigPatchDays, useHeroes, usePatches } from '../hooks/useAssets';
 import { useHeroStatsWindow } from '../hooks/useStats';
 import { useT } from '../i18n';
 import { fmtPct } from '../lib/format';
-import { patchImpact, patchTimeline, patchWindows, type PatchImpactRow } from '../lib/patches';
+import { findPatch, isNamedPatch, patchImpact, patchTimeline, patchWindows, type PatchImpactRow, type PatchPoint } from '../lib/patches';
 import { useDocumentMeta } from '../lib/seo';
 
 const TOP = 6;
@@ -22,6 +22,13 @@ const fmtDay = (unix: number, locale: string, withYear = true) =>
     year: withYear ? 'numeric' : undefined,
     timeZone: 'UTC',
   });
+
+/** "Nov 26 – 30, 2026" for a patch with its hotfixes, "Nov 4, 2026" for a single one. */
+const fmtPatchDays = (p: PatchPoint, locale: string) => {
+  const last = p.posts[p.posts.length - 1]?.day ?? p.day;
+  if (last === p.day) return fmtDay(p.start, locale);
+  return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).formatRange(new Date(p.day), new Date(last));
+};
 
 function MoverList({ title, rows, tone }: { title: string; rows: PatchImpactRow[]; tone: 'good' | 'bad' }) {
   return (
@@ -48,10 +55,7 @@ export function PatchesPage() {
 
   const timeline = useMemo(() => patchTimeline(patches.data, bigDays.data), [patches.data, bigDays.data]);
   const asked = params.get('patch');
-  const index = Math.max(
-    0,
-    timeline.findIndex((p) => p.day === asked),
-  );
+  const index = Math.max(0, findPatch(timeline, asked));
   const patch = timeline[index];
   const win = useMemo(() => (patch ? patchWindows(timeline, index) : undefined), [timeline, index, patch]);
 
@@ -100,7 +104,7 @@ export function PatchesPage() {
                     })
                   }
                 >
-                  <span className="patch-chip__date num">{fmtDay(p.start, meta.locale)}</span>
+                  <span className="patch-chip__date num">{fmtPatchDays(p, meta.locale)}</span>
                   {p.big && <span className="patch-chip__big">{t('patch.big')}</span>}
                 </button>
               ))}
@@ -114,11 +118,12 @@ export function PatchesPage() {
                 after: win.afterDays >= 1 ? range(win.after) : '—',
               })}
             </span>
-            {patch.link && (
-              <a href={patch.link} target="_blank" rel="noreferrer" className="patch-info__link">
-                {t('patch.notes')}
+            {patch.posts.length > 1 && <span className="muted">{t('patch.notesList')}</span>}
+            {patch.posts.map((x) => (
+              <a key={x.link} href={x.link} target="_blank" rel="noreferrer" className="patch-info__link">
+                {isNamedPatch(x.title) ? `${x.title} ↗` : patch.posts.length > 1 ? `${fmtDay(Date.parse(x.day) / 1000, meta.locale, false)} ↗` : t('patch.notes')}
               </a>
-            )}
+            ))}
           </div>
         )}
 

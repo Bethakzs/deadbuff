@@ -132,6 +132,21 @@ export interface Patch {
   pub_date: string;
   link: string;
   category?: { text?: string };
+  /** "YYYY-MM-DD", the date in the patch's own title — only in our merged list (mergeSteamNews in lib/patches.ts) */
+  day?: string;
+  /** a big gameplay update — only in our merged list */
+  big?: boolean;
+}
+
+/** One post of Steam's ISteamNews/GetNewsForApp (feed "steam_community_announcements"), read at build time. */
+export interface SteamNewsItem {
+  title: string;
+  url: string;
+  /** unix seconds */
+  date: number;
+  /** BBCode text */
+  contents: string;
+  tags?: string[];
 }
 
 /* ---------------------------- analytics ---------------------------- */

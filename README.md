@@ -434,8 +434,10 @@ src/
                            (pages/wiki/Article.tsx) AND by scripts/prerender.ts, so the static text matches the page
     map.ts                 wiki data: MAP_LAYERS, CAMP_KINDS / OBJECTIVES / LANES / DISTRICTS / TIMELINE (hand-written
                            spawn times etc.), ziplines(), mapMarkers(), districtSpots(), wikiNumbers() — pure, also prerender
-    patches.ts             patchTimeline() (changelog posts + big patch days), patchWindows() (7 days before vs
-                           7 days after, cut at neighbouring patches), patchImpact() — pure, also used by prerender
+    patches.ts             mergeSteamNews() (the API's changelog + Steam's patch notes → one list, build time only),
+                           patchTimeline() (updates ≤ 2 days apart = one entry: a patch with its hotfixes; Street Brawl
+                           hotfixes left out), patchWindows() (7 days before vs 7 days after, cut at neighbouring
+                           patches), patchImpact() — pure, also used by prerender
   hooks/
     useAssets.ts           useHeroes / useItems / useRanks / usePatches (static data, cached forever,
                            fetched in the UI language; heroes merge English slugs with localised text)
@@ -691,13 +693,14 @@ may contain `<span class="italics">` / `<i>` (also in `playstyle`) → always go
 | `GET /assets/heroes?only_active=true` | 44 heroes. Use `player_selectable && !disabled`. `images.*_webp` preferred. `images.name_image` = white SVG logotype of the name. `colors.ui` = `[r,g,b]` hero accent. `items.signature1..4` = ability **class_names** (4 = ultimate), `items.weapon_primary` = gun. `hero_type` is empty for Dynamo, Kelvin, Ivy, Paige, Rem and Nurse Harrow → shown as class "Flex" / "Універсал" (fallback in `roleOf()`; the owner may assign real classes later). |
 | `GET /assets/items` | ~780 entries: `type` = `ability` \| `weapon` \| `upgrade`. Shop items = `type==='upgrade' && shopable && !disabled`, with `item_slot_type` (weapon/vitality/spirit), `item_tier` 1–4(5), `cost`, `shop_image_webp`. Abilities have `image_webp` (white glyph on transparent), `description.desc/quip/t1_desc/t2_desc/t3_desc` (HTML!), `properties` (label/value/postfix/prefix/icon), `upgrades[i].property_upgrades`, `tooltip_details` (**JSON string** — parse it). |
 | `GET /assets/ranks` | tier 0–11 with `name` (localised) and `images.small_webp`. Tiers: 0 Obscurus, 1 Initiate, 2 Seeker, 3 Acolyte, 4 Sentinel, 5 Mystic, 6 Ritualist, 7 Emissary, 8 Oracle, 9 Phantom, 10 Ascendant, 11 Eternus. The rank filter shows `name + "+"` from this endpoint — never hard-code rank names. |
-| `GET /patches` | RSS-like changelog list (`title`, `pub_date`, `link`). |
+| `GET /patches` | RSS-like list of the FORUM changelog (`title`, `pub_date`, `link`). ⚠ Valve stopped posting there after 09-29-2026 — the list (and `/patches/big-days`) misses everything newer. The site's own `/patches` is the snapshot merged with Steam by the prerender (next row); the raw API answer is only the fallback (dev server, snapshots older than 2 days) |
+| `GET https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=1422450&feeds=steam_community_announcements&count=60&maxlength=0` | Valve's announcements with their full text — where patch notes are published now. Public, no key, **no CORS** → read only by `scripts/prerender.ts` (`patchList()`). Patch notes are tagged `patchnotes`; "… + Gameplay Update" posts often aren't; hero releases, events and ranked seasons are skipped. ≥ 15 000 characters of notes = "big patch". `url` redirects to the post on steamcommunity.com. If Steam is down the build goes on with a warning |
 | `GET /assets/build-tags` | 14 tags `{id, label, icon(svg)}` — "Weapon", "Spirit", "Melee", "For New Players"… (localised). |
 | `GET /assets/generic-data` | Only `lane_info` is used: array indexed by `assigned_lane`. Real lanes: **1 York** (yellow), **4 Broadway** (blue), **6 Greenwich** (green); other slots are "Unused" / "Enemy" and are filtered out by `lanesFromInfo()`. |
 | `GET /assets/map` | Wiki map, not localised (~110 KB): `images.minimap` (1024² PNG, streets opaque, buildings transparent — used as a CSS **mask**, CORS `*`), `radius` (world x/y run −radius…+radius; `left = (x+R)/2R`, `top = (R−y)/2R`), `zipline_paths[]` (`origin` + `P0_points` offsets, one per lane, sorted by mean x → York, Broadway, Greenwich), `neutral_camps[]` (`kind` weak/medium/strong/vault, `name` prefix = district: `chinatown_`, `slums_` = Haunted Lot, `theater_`, `plaza_`), `entities.{shops (team, kind lane/base/secret), soul_urn_pads, unstable_rifts, bridge_buffs, teleporters/bounce_pads (target), healing_snacks, golden_statues, climb_ropes, steam_vents, cosmic_veils (juke rooms), crates, tough_crates, base_sentries}` — all with `left_relative`/`top_relative` (Hidden King base at the bottom). ⚠ `objective_positions` is stale (old 4-lane map, ~0.06 off the ziplines) — not used |
 | `GET /assets/ranks` (wiki) | Same endpoint as the rank filter; the ranks article uses `name`, `color` (bar colour) and `images.small_webp` |
 | `GET /analytics/badge-distribution?min_unix_timestamp=` | Wiki ranks: `unique_players` = players by the rank of their LATEST ranked match in the range (`total_matches` counts matches by average badge — not used). Clamped to the first ranked season |
-| `GET /assets/generic-data` (wiki parts) | `map_districts` (localised district / building names: "Фондова біржа", "Примарний пустир"…), `item_price_per_tier` [0, 800, 1600, 3200, 6400], `trooper_kill_gold_share_frac` (souls each hero gets, by heroes nearby), `hero_kill_gold_share_frac` (× n = total %), `objective_params` (Guardian 1375, Walker 3675, Base Guardian 1000, Shrine 2000, 25% to heroes nearby), `rejuv_params` (buff 180 s, trooper health ×1.7/2/2.3, respawn ×0.5/0.4/0.3 for the 1st/2nd/3rd Mid-Boss) |
+| `GET /assets/generic-data` (wiki parts) | `map_districts` (localised district / building names: "Фондова біржа", "Примарний пустир"…), `item_price_per_tier` [0, 800, 1600, 3200, 6400], `trooper_kill_gold_share_frac` (souls each hero gets, by heroes nearby), `hero_kill_gold_share_frac` (× n = total %), `objective_params` (Guardian 1375, Walker 3675, Base Guardian 1000, Shrine 2000, 40% to heroes nearby since 29.11.2026), `rejuv_params` (buff 180 s, trooper health ×1.7/2/2.3, respawn ×0.5/0.4/0.3 for the 1st/2nd/3rd Mid-Boss) |
 | `GET /assets/npc-units` | Localised `name` (Guardian, Walker, Base Guardian, neutrals), `max_health`, `gold_reward` (+ `gold_reward_bonus_percent_per_minute`), Walker `stomp_damage` / `stomp_damage_max_health_percent` / `stun_duration`, Patron (`npc_boss_tier3`) `phase2_health`, `objective_regen`, `objective_health_growth_phase1`. Midboss health and Shrine health are not there |
 
 Description HTML contains `<span class="highlight">`, inline `<svg width="128">` icons and
@@ -881,6 +884,9 @@ Rules:
   only writes item pages for items with stats.
 * **Item tier 5 does not exist in the game** — the asset dump lists 17 such items, all priced 9999. `isShopItem()`
   (`lib/items.ts`, `MAX_TIER`) drops them, so they never reach the shop, the search, an item page or the prerender.
+* **Event items are not shop items** — `isShopItem()` also drops upgrades without a name (name = class name) or with art
+  from `images/items/seasonal/`: The Broker's 67 Christmas gifts (22–25.12.2026) are in the asset dump as ordinary shop
+  items named `upgrade_snow_boots`.
 * The hero page's ability cards are collapsed by default and open on click — the owner wants a preview first, with a
   chevron showing that there is more. A missing in-game quip falls back to the first sentence of the description.
   Every collapsed card is exactly the same height: the name is one line (ellipsis) and the preview is always rendered
@@ -1141,8 +1147,8 @@ Rules:
 
 ## 2. Поточний стан
 
-> Оновлено 21.12.2026 (ліміт функцій Cloudflare вичерпано втретє — за 2 год 43 хв після скидання: боти рендерять
-> сторінки гравців і матчів, а кожна така сторінка — 2–6 викликів проксі; розділ 6, п. 42).
+> Оновлено 27.12.2026 (патчі за жовтень – грудень: список тепер береться і зі Steam, вікі й магазин оновлено; розділ 6,
+> п. 45 — запушено 27.12 у `main`).
 
 | Що | Стан |
 |---|---|
@@ -1718,6 +1724,21 @@ deadbuff.net (Twitch-панель, Reddit, Discord, опис репозитор�
     ліміту Free 100 тис. на добу — база відмовляла б і у вході), `DROP` — 0 записів (перевірено локально й на живій).
     Відкат: D1 Time Travel до 02.01.2027, закладка `0000063e-00000000-0000514d-784ef545871227b7df0120cf8f6013f0`
     (повертає всю базу, разом з акаунтами)
+45. **27.12 — нові патчі гри.** Запит: «подивись, які вийшли оновлення, і додай нову інфу». Знайдено: сайт показував
+    останнім патчем 29.09, бо Deadlock API бере список із форуму, а Valve після 29.09 публікує патчноути лише в Steam.
+    Пропущено 05.10, 14.10, 30.10 (великий, Гелловін), 04.11, 26.11 (великий), 27.11, 29.11, 30.11, 19.12 (лише Street
+    Brawl), 22.12 (Брокер); так само влітку 04.06, 11.06, 01.07, 09.07, 28.07. Зроблено: (1) **патчноути зі Steam** —
+    збірка зливає обидва списки (`mergeSteamNews()`), посилання ведуть на сам текст у Steam; на головній 6 останніх замість 4
+    і дата замість назви в блоці цифр. (2) **Патч із хотфіксами = один запис**: оновлення з проміжком ≤ 2 дні (26–30.11)
+    порівнюються разом, інакше між ними не лишалось жодного чистого дня. (3) **Предмети Брокера**: 69 тимчасових
+    різдвяних предметів без назв (`upgrade_snow_boots`) потрапили в магазин — лічильник показував 225 предметів замість 156,
+    а два мали навіть сторінки в sitemap; тепер відфільтровані. (4) **Вікі, 5 мов**, за патчноутами 26–30.11: респавн
+    середніх кемпів 4:40 і великих 5:20, ящиків 2:45, хілок 2 хв; душі з ящиків 18 + 2/хв і 36 + 4/хв; бонус за перше
+    вбивство 175; душі вояка в межах 42 м; відставання ≈ 28% і ≈ 120% (Valve: «на ~5% менше», тобто 30 × 0,95 і 127 × 0,95);
+    до 80% душ за відставання йде двом найбіднішим; довший респавн рахується від середнього ворожої команди; вояки
+    сильніше б'ють об'єкти з 10:00; здоров'я мідбоса 12 500 + 250/хв; новий абзац про складання підсилень шкоди.
+    Решта (душі кемпів, частка за об'єкти, здоров'я героїв, предмети, здібності) береться з API й оновилась сама.
+    **Не робилось:** позиції героїв (оцінки власника) не змінено, хоча Apollo, Baba, Kelvin, Warden і Wraith помітно перероблено
 29. **18.11 — статистика без власника + візити детально.** Запит: «щоб моя статистика не показувалась (з мого
     акаунта)» і «трекати, хто на які сторінки заходить — з однією сесією чи з різними, щоб бачити, що перегляди не
     накручують»; старий розділ «Відвідування» лишити, детальніше — нижче. Зроблено: `/api/nav` не рахує акаунти з
@@ -1824,13 +1845,16 @@ nurse-harrow 10/3/5/0, baba 4/6/8/5.
    картинка — для Google не рахується). Посилання з тематичного сайту — найцінніше для SEO нового домену
 0a3. **Вікі (`/wiki`)**: перечитати як гравець тексти механік — мідбос і Rejuvenator, урна, розлом, бафи на мостах,
    Вартовий штабу, таймінги (особливо «хвилі вояк кожні 30 / 25 / 20 с» і «постійні бафи сильнішають о 10:00 і 30:00»).
-   Їх нема в API, вони взяті з deadlock.wiki, а та сторінка позначена як застаріла. Здоров'я Святилища й мідбоса
-   в API немає — не показуємо. Також: чи лишати вікі в меню «три риски», чи винести в головні таби
+   Їх нема в API, вони взяті з deadlock.wiki, а та сторінка позначена як застаріла. Здоров'я Святилища
+   в API немає — не показуємо (мідбоса — з 27.12 з патчноутів). Також: чи лишати вікі в меню «три риски», чи винести в головні таби
 0a4. Статті вікі (душі, магазин, бій, ранги, словник) теж варто перечитати. Сумнівні місця: душі за Пожертву грішника — API
    каже 155, а deadlock.wiki 310 (у таблиці кемпів показуємо 155 з API); таблиця бонусу за вкладення в магазині без цифр,
    бо точних даних нема; список контролю спрощений
 0a5. Що ще можна додати у вікі: сторінки героїв уже є, тож далі — гайди від BethakZS на героїв, постійні бафи зі статуй
    (рівні 1–3), детальніше про об'єкти
+0a6. **Патчі 27.12:** перевірити в грі дві речі, які Valve описала неоднозначно: бонус 175 душ — за перше вбивство матчу чи
+   за перше вбивство кожного гравця (у вікі нейтрально: «бонус за перше вбивство»), і чи досі довший респавн — до 22 с.
+   Також чи змінити позиції Apollo, Baba, Kelvin, Warden, Wraith після патчів 26–30.11
 0b. Переклади нових текстів DE / ES / RU — підібрані вручну, варто глянути носіям (16.11 додано ~60 рядків драфту
    й контрпіків: DE «Wer kontert …», ES «Counters contra …», RU «Контрпики: …»): DE «Draft-Helfer», «Jäger»;
    ES «Asistente de draft», «Panel»; RU «Драфт-помощник»
@@ -2080,3 +2104,6 @@ Steam приймає `realm`/`return_to` з `http://localhost:8788` для те�
   предметів і контрпіків (розділ 6, п. 43); оновлено розділи 5, 6 і Частину I (§4 файли, SEO prerender)
 - **26.12.2026 (друга частина)** — статистику відвідувань у D1 обнулено, акаунти лишились (розділ 6, п. 44); оновлено
   розділи 6, 9 (п. 0a0a)
+- **27.12.2026** — патчі жовтня – грудня: патчноути зі Steam, патч із хотфіксами одним записом, предмети Брокера прибрано
+  з магазину, цифри вікі за патчами 26–30.11 (розділ 6, п. 45); оновлено розділи 2, 6, 9 (п. 0a3, 0a6) і Частину I (§4
+  файли, §6 API, §8 правила магазину)

@@ -17,6 +17,7 @@ import {
   districtName,
   districtSpots,
   placeName,
+  MIDBOSS,
   layerCounts,
   mapMarkers,
   midbossVars,
@@ -555,7 +556,7 @@ function Events({ map }: { map?: GameMap }) {
   const rejuv = midbossVars(useGenericData().data?.rejuv_params);
   const n = (list: string[]) => (map ? list.reduce((a, k) => a + (map.entities[k]?.length ?? 0), 0) : 0);
   const boss = rejuv
-    ? t('wiki.ev.midboss.d', { min: rejuv.min, hp: fmtPct(rejuv.hp, 0), resp: fmtPct(rejuv.resp, 0) })
+    ? t('wiki.ev.midboss.d', { boss: fmtInt(MIDBOSS.hp), grow: fmtInt(MIDBOSS.perMin), min: rejuv.min, hp: fmtPct(rejuv.hp, 0), resp: fmtPct(rejuv.resp, 0) })
     : t('wiki.ev.midboss.short');
   const events: { title: MsgKey; when: string; text: string; count?: number }[] = [
     { title: 'wiki.ev.midboss', when: t('wiki.ev.start'), text: boss },

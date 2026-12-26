@@ -33,9 +33,9 @@ import { buildHeroRows, heroSlug, roleOf, type HeroRow, type Tier } from '../src
 import { loreParagraphs, stripHtml } from '../src/lib/html';
 import { countersOf, itemsVsLineup, pairIndex } from '../src/lib/draft';
 import { abilityDescription, isShopItem, itemSlug } from '../src/lib/items';
-import { patchImpact, patchTimeline, patchWindows, type PatchImpactRow, type PatchPoint } from '../src/lib/patches';
+import { mergeSteamNews, patchImpact, patchTimeline, patchWindows, type PatchImpactRow, type PatchPoint } from '../src/lib/patches';
 import { lanesFromInfo } from '../src/lib/lanes';
-import { CAMP_KINDS, DISTRICTS, LANES, OBJECTIVES, TIMELINE, campCount, clock, districtName, midbossVars, placeName, wikiNumbers } from '../src/lib/map';
+import { CAMP_KINDS, DISTRICTS, LANES, MIDBOSS, OBJECTIVES, TIMELINE, campCount, clock, districtName, midbossVars, placeName, wikiNumbers } from '../src/lib/map';
 import { ARTICLES, LEVEL_SOULS, UNLOCK_LEVELS, articlePath, resolveText, type Block, type WikiArticle, type WikiCtx } from '../src/lib/wiki';
 import { computePros, HERO_PRO_DAYS, HERO_PRO_LIMIT, itemTally, PRO_REGIONS, proGames, proIds, PROS_FILE, REGION_TAG, type ProGame, type ProsFile } from '../src/lib/pros';
 import type {
@@ -57,6 +57,7 @@ import type {
   ProMatch,
   ProPlayer,
   Rank,
+  SteamNewsItem,
   SteamProfile,
 } from '../src/lib/types';
 
@@ -122,8 +123,43 @@ async function get<T>(path: string, params: Params = {}, snap = false): Promise<
  * Every call made through src/lib/api.ts (fetchHeroes(), fetchHeroStats(DEFAULT_FILTERS)…) builds its query exactly
  * like the SPA does and is saved as a snapshot — the SPA then finds the same file name for the same query.
  * Direct get() calls (leaderboard, Steam lookups) are not saved.
+ * The patch list is the exception: ours is merged with Steam's (patchList).
  */
-api.setTransport((path, params) => get(path, params as Params, true));
+api.setTransport((path, params) => (path === '/patches' ? patchList() : get(path, params as Params, true)));
+
+/** Every announcement Valve posted on Steam for Deadlock (app 1422450) with its full text — public, no key. */
+const STEAM_NEWS = 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=1422450&feeds=steam_community_announcements&count=60&maxlength=0';
+
+async function steamNews(): Promise<SteamNewsItem[]> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(STEAM_NEWS, { headers: { 'user-agent': 'deadbuff-prerender' } });
+      if (!res.ok) throw new Error(`Steam news ${res.status}`);
+      const list = ((await res.json()) as { appnews?: { newsitems?: SteamNewsItem[] } }).appnews?.newsitems;
+      if (!list?.length) throw new Error('Steam news: empty list');
+      return list;
+    } catch (e) {
+      if (attempt >= 2) {
+        console.warn(`⚠ ${(e as Error).message} — the patch list has only what the Deadlock API knows`);
+        return [];
+      }
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+    }
+  }
+}
+
+/** GET /patches for the site: the API's changelog + Steam's patch notes (see lib/patches.ts), saved as the /patches snapshot. */
+async function patchList(): Promise<Patch[]> {
+  const [forum, bigDays, news] = await Promise.all([
+    get<Patch[]>('/patches').catch(() => [] as Patch[]),
+    get<string[]>('/patches/big-days').catch(() => [] as string[]),
+    steamNews(),
+  ]);
+  const list = mergeSteamNews(forum, bigDays, news);
+  if (!list.length) throw new Error('no patches');
+  await saveSnapshot('/patches', {}, JSON.stringify(list));
+  return list;
+}
 
 /** Snapshots written in this run: file hash → query key. Two keys on one hash → both left out of the index. */
 const snapKeys = new Map<string, string>();
@@ -579,8 +615,8 @@ function wikiBody(d: Data, lang: Lang) {
   const places = d.local[lang].generic?.map_districts;
   const rejuv = midbossVars(d.local[lang].generic?.rejuv_params);
   const pctOf = (r: number) => `${new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(r * 100)}%`;
-  const boss = rejuv ? t(lang, 'wiki.ev.midboss.d', { min: rejuv.min, hp: pctOf(rejuv.hp), resp: pctOf(rejuv.resp) }) : t(lang, 'wiki.ev.midboss.short');
   const int = (n: number | undefined) => (n === undefined ? '—' : new Intl.NumberFormat(lang).format(n));
+  const boss = rejuv ? t(lang, 'wiki.ev.midboss.d', { boss: int(MIDBOSS.hp), grow: int(MIDBOSS.perMin), min: rejuv.min, hp: pctOf(rejuv.hp), resp: pctOf(rejuv.resp) }) : t(lang, 'wiki.ev.midboss.short');
   const team = (n: number) => t(lang, n ? 'match.team1' : 'match.team0');
   const lanes = LANES.map(
     (l, i) =>
