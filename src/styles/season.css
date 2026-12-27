@@ -1,0 +1,129 @@
+/* =================================================================
+   New Year decor (components/NewYear.tsx), 20 December – 10 January.
+   Everything is a few masked layers animated only by opacity or
+   transform, so it costs no layout and almost no paint.
+   ================================================================= */
+
+/* ----------------------------- garland --------------------------- */
+/* one 180×32 tile = one swag of wire with six lights; the lights sit on three layers, one per colour */
+.garland {
+  --tile: 180px;
+  position: absolute;
+  top: var(--header-h);
+  left: 0;
+  right: 0;
+  height: calc(var(--tile) * 32 / 180);
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+.garland::before,
+.garland i {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--light);
+  -webkit-mask: var(--shape) 0 0 / var(--tile) auto repeat-x;
+  mask: var(--shape) 0 0 / var(--tile) auto repeat-x;
+}
+.garland::before {
+  --light: var(--brass-lo);
+  --shape: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 32'><path d='M0 1Q90 21 180 1' fill='none' stroke='black' stroke-width='1.2'/></svg>");
+}
+.garland i {
+  animation: garland-light 3.6s var(--ease-in-out) infinite alternate;
+}
+.garland i:nth-child(1) {
+  --light: var(--brass-hi);
+  --shape: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 32'><defs><radialGradient id='g'><stop offset='0' stop-opacity='.5'/><stop offset='1' stop-opacity='0'/></radialGradient></defs><circle cx='15' cy='10' r='10' fill='url(%23g)'/><path d='M15 5l3.4 5-3.4 5-3.4-5z'/><circle cx='105' cy='16.7' r='10' fill='url(%23g)'/><path d='M105 11.7l3.4 5-3.4 5-3.4-5z'/></svg>");
+}
+.garland i:nth-child(2) {
+  --light: var(--blood);
+  --shape: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 32'><defs><radialGradient id='g'><stop offset='0' stop-opacity='.5'/><stop offset='1' stop-opacity='0'/></radialGradient></defs><circle cx='45' cy='14.5' r='10' fill='url(%23g)'/><path d='M45 9.5l3.4 5-3.4 5-3.4-5z'/><circle cx='135' cy='14.5' r='10' fill='url(%23g)'/><path d='M135 9.5l3.4 5-3.4 5-3.4-5z'/></svg>");
+  animation-delay: -1.2s;
+}
+.garland i:nth-child(3) {
+  --light: var(--vitality);
+  --shape: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 32'><defs><radialGradient id='g'><stop offset='0' stop-opacity='.5'/><stop offset='1' stop-opacity='0'/></radialGradient></defs><circle cx='75' cy='16.7' r='10' fill='url(%23g)'/><path d='M75 11.7l3.4 5-3.4 5-3.4-5z'/><circle cx='165' cy='10' r='10' fill='url(%23g)'/><path d='M165 5l3.4 5-3.4 5-3.4-5z'/></svg>");
+  animation-delay: -2.4s;
+}
+@keyframes garland-light {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.4;
+  }
+}
+
+/* ------------------------------- snow ---------------------------- */
+/* two layers of a repeating tile; each moves down by exactly one tile, so the loop has no seam */
+.snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 65%, transparent);
+  mask-image: linear-gradient(#000 65%, transparent);
+}
+.snow i {
+  position: absolute;
+  inset: calc(var(--tile) * -1) 0 0;
+  background: var(--text);
+  -webkit-mask: var(--shape) 0 0 / var(--tile) repeat;
+  mask: var(--shape) 0 0 / var(--tile) repeat;
+  animation: snow-fall 22s linear infinite;
+}
+.snow i:nth-child(1) {
+  --tile: 420px;
+  --shape: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 420'><circle cx='38' cy='52' r='1.9'/><circle cx='171' cy='21' r='1.4'/><circle cx='316' cy='88' r='2.1'/><circle cx='97' cy='163' r='1.5'/><circle cx='244' cy='196' r='1.8'/><circle cx='389' cy='231' r='1.4'/><circle cx='22' cy='289' r='1.6'/><circle cx='159' cy='327' r='2.1'/><circle cx='301' cy='371' r='1.6'/></svg>");
+  opacity: 0.5;
+}
+.snow i:nth-child(2) {
+  --tile: 290px;
+  --shape: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 290 290'><circle cx='61' cy='33' r='.9'/><circle cx='203' cy='58' r='1.1'/><circle cx='129' cy='112' r='.8'/><circle cx='262' cy='151' r='1'/><circle cx='27' cy='178' r='1.1'/><circle cx='178' cy='221' r='.9'/><circle cx='92' cy='262' r='1'/></svg>");
+  opacity: 0.35;
+  animation-duration: 26s;
+}
+@keyframes snow-fall {
+  to {
+    transform: translateY(var(--tile));
+  }
+}
+
+/* ----------------------------- greeting -------------------------- */
+.ny-greeting {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 18px;
+  font-size: 19px;
+  line-height: 1.25;
+  color: var(--brass-hi);
+}
+.ny-greeting svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 720px) {
+  .garland {
+    --tile: 150px;
+  }
+  .ny-greeting {
+    font-size: 18px;
+  }
+}
+/* base.css ends every animation at once: the lights stay lit and the snow just hangs still */
+@media (prefers-reduced-motion: reduce) {
+  .garland i,
+  .snow i {
+    animation: none;
+  }
+}

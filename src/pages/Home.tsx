@@ -5,6 +5,7 @@ import { BuildCard } from '../components/BuildCard';
 import { FilterBar } from '../components/FilterBar';
 import { HeroCard } from '../components/HeroCard';
 import { HeroAvatar, HeroChip } from '../components/HeroChip';
+import { NewYearGreeting, Snow } from '../components/NewYear';
 import { SiteSearch } from '../components/SiteSearch';
 import { CountUp, Diamond, Empty, ErrorState, Page, Panel, SectionTitle, Segmented, Skeleton } from '../components/UI';
 import { MeterBar, WinRate, WinRateBar } from '../components/WinRate';
@@ -244,6 +245,7 @@ export function HomePage() {
     <Page className="home">
       {/* ---------- hero banner ---------- */}
       <section className="banner">
+        <Snow />
         <div className="container banner__inner">
           <div className="banner__copy">
             {/* the h1 carries the brand + the eyebrow, so search engines read "Deadbuff — Deadlock stats…" as the heading */}
@@ -290,6 +292,7 @@ export function HomePage() {
                   {t('home.chipBuilds')}
                 </Link>
               </div>
+              <NewYearGreeting />
             </motion.div>
           </div>
           <motion.div

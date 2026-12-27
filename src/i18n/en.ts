@@ -190,6 +190,8 @@ export const en = {
   'home.chipWr': 'Win rates',
   'home.chipItems': 'Item stats',
   'home.chipBuilds': 'Trending builds',
+  /* 20 December – 10 January (lib/season.ts) */
+  'home.newYear': 'Happy New Year {year} — good luck in the lanes',
   'home.inMeta': '#{n} in the meta',
   'home.cta': 'Builds & abilities →',
   'home.show': 'Show {name}',

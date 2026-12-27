@@ -408,6 +408,7 @@ src/
                            loreParagraphs() (lore is split by "
 " OR "<br><br>" depending on the hero)
     seo.ts                 useDocumentMeta(title, description) — runtime twin of the prerendered tags
+    season.ts              newYear(): the year to greet from 20 December to 10 January, else null
     steam.ts               SteamID64 ⇄ account_id, parseAccountInput() (links, SteamID3, ids) — also used by server/
     admin.ts               AdminStats / VisitStats types (copy of server/stats.ts), useAdminStats(), sendPageView() →
                            queues the view, flushViews() sends the queue to /api/nav in one beacon per visit (tab hidden /
@@ -455,6 +456,7 @@ src/
                            MORE sections; inline in the mobile burger), AccountMenu ("Log in" button, or the avatar
                            with Dashboard / My profile / Compare / Account / Log out), LangSwitch (globe button →
                            dropdown of native language names), footer, Logo; mounts <FavoritesSync/>
+    NewYear.tsx            seasonal decor: Garland (under the header), Snow + NewYearGreeting (home banner)
     FavButton.tsx          star toggle for a favourite hero (with label, hero header) or build (icon, build card)
     SiteSearch.tsx         header/home search ("/" hotkey, arrows + Enter): heroes (+ a tab word, "haze build" →
                            /heroes/haze/builds), sections (PAGES: "tier list", "my stats", "matches"…, matched on the
@@ -558,6 +560,7 @@ src/
     features.css           accounts, favourites, dashboard, compare, match analysis
     draft.css              draft helper + counter pages
     wiki.css               wiki (map, markers .mk--{layer}, lanes, objectives, camp table, timeline)
+    season.css             New Year garland, snow and greeting
 ```
 
 ### Routes
@@ -846,6 +849,9 @@ Rules:
    Sofia Sans (Extra) Condensed matched better on paper but renders Bulgarian letterforms for Ukrainian — don't use it. Banner lines are `white-space: nowrap` — keep each `home.title*` string short.
 5. **Surfaces**: `.panel` (gradient + brass top hairline), `border-radius: var(--radius-lg)` for cards, chamfered `clip-path` for primary buttons (`.btn--brass`) and tier badges.
 6. **Atmosphere**: `body::before` film grain and `body::after` radial glow are global — don't add more full-screen effects.
+   **New Year decor** (20 December – 10 January by the visitor's date, every year, `lib/season.ts`) keeps to that: a thin
+   garland under the header that scrolls away with the page, and snow only inside the home banner, behind its text. Both are
+   masked layers animated by opacity / transform only, in token colours; with reduced motion they stand still.
 7. Images: always prefer `*_webp`; use `loading="lazy"` except above-the-fold hero art.
 8. Responsive breakpoints used: 1100px (sidebars collapse), 1080px (header nav → burger menu since 25.11: 6 main
    tabs + search + account + language need ~1045px; the header search box shrinks first above it), 860px (hero header stacks, tabs bar un-sticks), 720/640px (tables hide `.hide-sm`, grids shrink). `.hide-md` hides < 1000px. Verify 375px width has **no horizontal scroll**.
@@ -1148,7 +1154,7 @@ Rules:
 ## 2. Поточний стан
 
 > Оновлено 27.12.2026 (патчі за жовтень – грудень: список тепер береться і зі Steam, вікі й магазин оновлено; розділ 6,
-> п. 45 — запушено 27.12 у `main`).
+> п. 45 — запушено 27.12 у `main`; новорічний декор — п. 46, запушено 27.12).
 
 | Що | Стан |
 |---|---|
@@ -1739,6 +1745,11 @@ deadbuff.net (Twitch-панель, Reddit, Discord, опис репозитор�
     сильніше б'ють об'єкти з 10:00; здоров'я мідбоса 12 500 + 250/хв; новий абзац про складання підсилень шкоди.
     Решта (душі кемпів, частка за об'єкти, здоров'я героїв, предмети, здібності) береться з API й оновилась сама.
     **Не робилось:** позиції героїв (оцінки власника) не змінено, хоча Apollo, Baba, Kelvin, Warden і Wraith помітно перероблено
+46. **27.12 — новорічний декор.** Запит: «додай якийсь новорічний інтерфейс чуть-чуть». Зроблено стримано, у стилі сайту:
+    гірлянда з ромбиків під шапкою на всіх сторінках (їде вгору разом зі сторінкою), легкий сніг лише в банері головної і
+    рядок «З Новим 2027 роком — легких ліній і перемог» 5 мовами. Вмикається й вимикається сам за датою відвідувача:
+    20 грудня – 10 січня, щороку; рік у привітанні рахується сам. Змінити дати — `src/lib/season.ts`; прибрати зовсім —
+    `<Garland />` у `Layout.tsx`, `<Snow />` і `<NewYearGreeting />` у `Home.tsx`
 29. **18.11 — статистика без власника + візити детально.** Запит: «щоб моя статистика не показувалась (з мого
     акаунта)» і «трекати, хто на які сторінки заходить — з однією сесією чи з різними, щоб бачити, що перегляди не
     накручують»; старий розділ «Відвідування» лишити, детальніше — нижче. Зроблено: `/api/nav` не рахує акаунти з
@@ -2107,3 +2118,5 @@ Steam приймає `realm`/`return_to` з `http://localhost:8788` для те�
 - **27.12.2026** — патчі жовтня – грудня: патчноути зі Steam, патч із хотфіксами одним записом, предмети Брокера прибрано
   з магазину, цифри вікі за патчами 26–30.11 (розділ 6, п. 45); оновлено розділи 2, 6, 9 (п. 0a3, 0a6) і Частину I (§4
   файли, §6 API, §8 правила магазину)
+- **27.12.2026 (друга частина)** — новорічний декор: гірлянда, сніг у банері, привітання (розділ 6, п. 46); оновлено розділи 2, 6
+  і Частину I (§4 файли, §8 правило 6)

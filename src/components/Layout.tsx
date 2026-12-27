@@ -8,6 +8,7 @@ import { useAuth, useAuthActions } from '../lib/auth';
 import { FavoritesSync } from '../lib/favorites';
 import { useMe } from '../lib/me';
 import { ARTICLES, articlePath } from '../lib/wiki';
+import { Garland } from './NewYear';
 import { SiteSearch } from './SiteSearch';
 import { Diamond } from './UI';
 
@@ -425,6 +426,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <>
       <FavoritesSync />
       <Header />
+      <Garland />
       {children}
       <Footer />
     </>

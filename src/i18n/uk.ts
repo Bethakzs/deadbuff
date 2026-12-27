@@ -168,6 +168,8 @@ export const uk: Record<MsgKey, Msg> = {
   'home.chipWr': 'Вінрейти',
   'home.chipItems': 'Статистика предметів',
   'home.chipBuilds': 'Трендові білди',
+  /* 20 December – 10 January (lib/season.ts) */
+  'home.newYear': 'З Новим {year} роком — легких ліній і перемог',
   'home.inMeta': '#{n} у меті',
   'home.cta': 'Білди та здібності →',
   'home.show': 'Показати: {name}',

@@ -169,6 +169,8 @@ export const de: Record<MsgKey, Msg> = {
   'home.chipWr': 'Winrates',
   'home.chipItems': 'Item-Stats',
   'home.chipBuilds': 'Angesagte Builds',
+  /* 20 December – 10 January (lib/season.ts) */
+  'home.newYear': 'Frohes Neues {year} — viel Glück auf der Lane',
   'home.inMeta': '#{n} in der Meta',
   'home.cta': 'Builds & Fähigkeiten →',
   'home.show': '{name} anzeigen',

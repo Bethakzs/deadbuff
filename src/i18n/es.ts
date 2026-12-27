@@ -168,6 +168,8 @@ export const es: Record<MsgKey, Msg> = {
   'home.chipWr': 'Winrates',
   'home.chipItems': 'Stats de objetos',
   'home.chipBuilds': 'Builds en tendencia',
+  /* 20 December – 10 January (lib/season.ts) */
+  'home.newYear': 'Feliz Año Nuevo {year} — suerte en las líneas',
   'home.inMeta': '#{n} en el meta',
   'home.cta': 'Builds y habilidades →',
   'home.show': 'Mostrar {name}',

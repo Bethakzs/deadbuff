@@ -12,6 +12,7 @@ import './styles/pages.css';
 import './styles/features.css';
 import './styles/draft.css';
 import './styles/wiki.css';
+import './styles/season.css';
 
 const queryClient = new QueryClient({
   defaultOptions: {

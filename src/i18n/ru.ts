@@ -169,6 +169,8 @@ export const ru: Record<MsgKey, Msg> = {
   'home.chipWr': 'Винрейты',
   'home.chipItems': 'Статистика предметов',
   'home.chipBuilds': 'Билды в тренде',
+  /* 20 December – 10 January (lib/season.ts) */
+  'home.newYear': 'С Новым {year} годом — лёгких линий и побед',
   'home.inMeta': '#{n} в мете',
   'home.cta': 'Билды и умения →',
   'home.show': 'Показать: {name}',
